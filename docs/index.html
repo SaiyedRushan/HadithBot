@@ -472,55 +472,65 @@
       /* ---------- hero ---------- */
       .hero {
         position: relative;
+        /* clip, not hidden: hidden would make .hero a scroll container and
+           stop the sticky copy below from sticking (older browsers fall back
+           to hidden and the copy simply doesn't stick) */
         overflow: hidden;
-        background: radial-gradient(
-            1200px 500px at 80% -10%,
-            rgba(200, 136, 58, 0.1),
-            transparent 60%
-          ),
-          radial-gradient(
-            900px 500px at 0% 0%,
-            rgba(94, 74, 42, 0.07),
-            transparent 55%
-          );
+        overflow: clip;
       }
-      /* slow-drifting wash of light behind the hero copy */
+      /* An eight-pointed star lattice, the pattern of mosque tiles and
+         Quran borders, drawn faintly behind the message preview and fading
+         out before it reaches the headline. The SVG is only a stencil
+         (mask); its colour comes from --tint, so it follows the theme. */
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: rgba(var(--tint), 0.2);
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%23000' stroke-width='1.1'%3E%3Crect x='24' y='24' width='48' height='48'/%3E%3Cpath d='M48 14 82 48 48 82 14 48Z'/%3E%3Cpath d='M48 0v14M48 82v14M0 48h14M82 48h14M0 0l24 24M96 0 72 24M0 96l24-24M96 96 72 72'/%3E%3C/svg%3E"),
+          radial-gradient(ellipse 52% 72% at 78% 40%, #000 20%, transparent 72%);
+        -webkit-mask-size: 96px 96px, 100% 100%;
+        -webkit-mask-repeat: repeat, no-repeat;
+        -webkit-mask-composite: source-in;
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96' fill='none' stroke='%23000' stroke-width='1.1'%3E%3Crect x='24' y='24' width='48' height='48'/%3E%3Cpath d='M48 14 82 48 48 82 14 48Z'/%3E%3Cpath d='M48 0v14M48 82v14M0 48h14M82 48h14M0 0l24 24M96 0 72 24M0 96l24-24M96 96 72 72'/%3E%3C/svg%3E"),
+          radial-gradient(ellipse 52% 72% at 78% 40%, #000 20%, transparent 72%);
+        mask-size: 96px 96px, 100% 100%;
+        mask-repeat: repeat, no-repeat;
+        mask-composite: intersect;
+      }
+      /* one warm pool of light under the preview, like a lamp on a page */
       .hero::after {
         content: "";
         position: absolute;
-        inset: -30% -20%;
-        pointer-events: none;
+        inset: 0;
         z-index: 0;
+        pointer-events: none;
         background: radial-gradient(
-            420px 420px at 22% 30%,
-            rgba(200, 136, 58, 0.16),
-            transparent 65%
-          ),
-          radial-gradient(
-            520px 520px at 78% 70%,
-            rgba(var(--tint), 0.12),
-            transparent 65%
-          );
-        animation: drift 22s ease-in-out infinite alternate;
-      }
-      @keyframes drift {
-        from {
-          transform: translate3d(-3%, -2%, 0) scale(1);
-        }
-        to {
-          transform: translate3d(4%, 3%, 0) scale(1.12);
-        }
+          620px 540px at 76% 36%,
+          rgba(200, 136, 58, 0.14),
+          transparent 70%
+        );
       }
       .hero-grid {
         position: relative;
         z-index: 1;
         display: grid;
         grid-template-columns: 1.05fr 0.95fr;
-        gap: 48px;
-        align-items: center;
+        gap: 56px;
+        /* top, not centre: the preview is far taller than the copy, and
+           centring left a screen of empty space above the headline */
+        align-items: start;
         /* vertical longhands so .wrap keeps supplying the horizontal padding */
-        padding-top: 72px;
+        padding-top: 64px;
         padding-bottom: 84px;
+      }
+      /* the copy rides along while the preview scrolls past it */
+      .hero-copy {
+        position: sticky;
+        top: 104px;
+        padding-top: 28px;
       }
       @media (max-width: 880px) {
         .hero-grid {
@@ -528,6 +538,9 @@
           padding-top: 40px;
           padding-bottom: 56px;
           gap: 36px;
+        }
+        .hero-copy {
+          position: static;
         }
       }
       /* hero copy rises in on load, one line after the next */
@@ -573,14 +586,24 @@
         border-radius: 999px;
       }
       .hero h1 {
-        font-size: clamp(2.1rem, 5vw, 3.3rem);
-        margin: 20px 0 16px;
+        font-size: clamp(2.3rem, 5.2vw, 3.6rem);
+        line-height: 1.06;
+        letter-spacing: -0.02em;
+        margin: 22px 0 20px;
+        text-wrap: balance;
       }
       .hero p.lead {
         font-size: 1.18rem;
         color: var(--ink-soft);
-        max-width: 32ch;
-        margin: 0 0 30px;
+        max-width: 38ch;
+        margin: 0 0 32px;
+        text-wrap: pretty;
+      }
+      /* sentence case here: the shouted all-caps label read as a template */
+      .hero .eyebrow {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 0.9rem;
       }
       .hero-cta {
         display: flex;
@@ -598,20 +621,8 @@
         margin-bottom: 6px;
       }
 
-      /* message preview card — the wrapper does the idle float so the card
-         itself is free to run its own entrance animation */
-      .preview-float {
-        animation: float 9s ease-in-out 1.4s infinite;
-      }
-      @keyframes float {
-        0%,
-        100% {
-          transform: translateY(0);
-        }
-        50% {
-          transform: translateY(-9px);
-        }
-      }
+      /* message preview card (it runs one entrance animation, then sits
+         still: a card bobbing forever pulled the eye off the headline) */
       .preview {
         animation: rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards;
         background: #36393f;
@@ -2659,11 +2670,12 @@
       <section class="hero" style="padding: 0">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <span class="eyebrow">☾ Free &amp; open source Discord bot</span>
+            <span class="eyebrow">☾ Free and open source Discord bot</span>
             <h1>A daily hadith &amp; the 99 names of Allah, in your server.</h1>
             <p class="lead">
-              HadithBot posts a hadith and Allah's beautiful names to your
-              channel every day — and answers on-demand whenever you ask.
+              Every day HadithBot posts a verse of the Quran, a hadith with
+              its grade, and one of Allah's 99 names to your channel. Members
+              can ask it for more whenever they like.
             </p>
             <div class="hero-cta">
               <a class="btn btn-primary invite-btn" href="#"
@@ -2672,8 +2684,8 @@
               <a class="btn btn-ghost" href="#add">See how it works</a>
             </div>
             <p class="hero-note">
-              Sent automatically at <b>6:00&nbsp;PM Toronto time</b> · No setup
-              fees · Takes 1 minute
+              Posts at <b>6:00&nbsp;PM Toronto time</b>. It's free, and setup
+              takes about a minute.
             </p>
           </div>
 
@@ -2729,7 +2741,7 @@
                   <div class="block">
                     <b>(33) - الْعَظِيمُ - Al-'Azeem</b>
                     <div>
-                      The Magnificent — whose greatness and majesty are beyond
+                      The Magnificent - whose greatness and majesty are beyond
                       any measure.
                     </div>
                     <div class="dua">
@@ -2738,21 +2750,24 @@
                     </div>
                   </div>
                   <div class="block">
-                    <b
-                      >Book: Riyad as-Salihin - Chapter: The Remembrance of
-                      Allah</b
-                    >
+                    <b>Book: Sunan Ibn Majah - Chapter: Etiquette</b>
+                    <div><b>Section:</b> The Virtues of Remembrance (Dhikr)</div>
                     <div>
-                      "Keep your tongue wet with the remembrance of Allah."
+                      It was narrated from Abdullah bin Busr that a Bedouin said
+                      to the Messenger of Allah (ﷺ): “The laws of Islam are
+                      burdensome for me. Tell me of something that I will be able
+                      to adhere to.” He said: “Always keep your tongue moist with
+                      the remembrance of Allah, the Mighty and Sublime.”
                     </div>
-                    <!-- The same links the bot puts under this hadith (hadith
-                         41824), built with utils.sunnah_url and
-                         utils.chatgpt_explain_url. Report can't send anything
-                         from a static site, so it shows the Discord form and
-                         says so. -->
-                    <a class="srcbtn" href="https://sunnah.com/search?q=One%20of%20the%20Companions%20said%20O%20Messenger%20of%20Allah%20There%20are%20many%20injunctions%20of%20Islam%20for%20me%20So%20tell%20me%20something%20to%20which%20I%20may" target="_blank" rel="noopener"
-                      >🔎 Sunnah.com</a
-                    ><a class="srcbtn" href="https://chatgpt.com/?q=Please+explain+this+hadith+from+Riyad+as-Salihin%2C+chapter+%22The+Book+of+the+Remembrance+of+Allah%22.+What+does+it+mean%2C+and+what+lessons+do+scholars+take+from+it%3F%0A%0A%27Abdullah+bin+Busr+%28May+Allah+be+pleased+with+him%29+reported%3A+One+of+the+Companions+said%2C+%22O+Messenger+of+Allah.+There+are+many+injunctions+of+Islam+for+me.+So+tell+me+something+to+which+I+may+hold+fast.%22+He+said%2C+%22Keep+your+tongue+wet+with+the+remembrance+of+Allah.%22.+%5BAt-Tirmidhi%5D." target="_blank" rel="noopener"
+                    <div class="subtext">Grade: Hasan (good), graded by Darussalam</div>
+                    <!-- The same links the bot puts under this hadith (Ibn
+                         Majah 3793, hadith 33362), built with utils.sunnah_url
+                         and utils.chatgpt_explain_url. Report can't send
+                         anything from a static site, so it shows the Discord
+                         form and says so. -->
+                    <a class="srcbtn" href="https://sunnah.com/ibnmajah:3793" target="_blank" rel="noopener"
+                      >📖 Open on Sunnah.com</a
+                    ><a class="srcbtn" href="https://chatgpt.com/?q=Please+explain+this+hadith+from+Sunan+Ibn+Majah%2C+chapter+%22Etiquette%22%2C+section+%22The+Virtues+of+Remembrance+%28Dhikr%29%22.+It+is+graded+Hasan+by+Darussalam.+What+does+it+mean%2C+and+what+lessons+do+scholars+take+from+it%3F%0A%0AIt+was+narrated+from+Abdullah+bin+Busr+that+a+Bedouin+said+to+the+Messenger+of+Allah%28%EF%B7%BA%29+said%3A+%22The+laws+of+Islam+are+burdensome+for+me.+Tell+me+of+something+that+I+will+be+able+to+adhere+to.+He+said%3A+%27Always+keep+your+tongue+moist+with+the+remembrance+of+Allah%2C+the+Mighty+and+Sublime.%27%22" target="_blank" rel="noopener"
                       >💬 Ask ChatGPT</a
                     ><button class="srcbtn" type="button" id="reportBtn" aria-expanded="false" aria-controls="reportDemo"
                       >🚩 Report</button>
