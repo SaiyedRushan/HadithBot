@@ -1,0 +1,71 @@
+# HadithBot
+
+> HadithBot is a free, open source Discord bot. Every day at 6:00 PM Toronto time it posts a verse of the Quran, a hadith with its grade, and one of the 99 names of Allah to the channels you choose. You set it up with one command: /bismillah setup.
+
+It runs on Discord only, and it is made for MSAs (Muslim student associations), halaqa groups and servers shared by friends. It costs nothing, has no accounts and no tracking, and every line of its code is on GitHub. Each server can rename the bot, so in some servers it shows up under a nickname such as "Akh".
+
+## What each daily message contains
+
+- A verse of the Quran in Arabic and English, with buttons to read its tafsir, listen to it, or ask ChatGPT about it. It is on by default, and `quran_verse:False` leaves it out.
+- One hadith (or up to 3 a day if you choose), with its book, chapter and grade, and a button that opens it on Sunnah.com. Hadiths graded fabricated (mawdu') are never sent. `skip_weak_hadiths:True` also leaves out hadiths graded weak (da'if); that setting is off by default.
+- One of the 99 names of Allah (up to 3 a day), in order, with the Arabic, the meaning and a short note on when to call upon that name in your dua.
+- A Play button for a short game inside Discord: match 10 names of Allah to their meanings, one try a day, with everyone's score shown on the message. The same game also has 10 surahs of the Quran and 12 words from the Quran each day. It is on by default, and `name_match:False` turns it off.
+
+Each channel picks up where it left off every day, rather than repeating or posting at random.
+
+## How to add it to your server
+
+1. Someone with the Manage Server permission adds the bot: https://discord.com/oauth2/authorize?client_id=1285370394282295359&permissions=3072&scope=bot%20applications.commands
+2. In the channel you want, someone with the Manage Channels permission runs `/bismillah setup`. Daily messages start the same evening, with 1 hadith and 1 name a day.
+
+The bot asks for two permissions only: View Channel and Send Messages. Messages go out every day at 6:00 PM Toronto time (America/Toronto). There is no per-server time zone setting.
+
+Options you can add to `/bismillah setup`, all optional:
+
+- `hadiths_per_day`: 1 to 3, default 1
+- `names_per_day`: 1 to 3, default 1
+- `channel`: set up a different channel from the one you are in
+- `start_book_id`, `start_chapter_id`, `start_hadith_id`: start from a particular collection, chapter or hadith (every id is on https://hadithbot.app/books)
+- `start_name`: start the names from a particular number
+- `quran_verse`: the daily verse of the Quran, on by default
+- `name_match`: the daily game, on by default
+- `skip_weak_hadiths`: leave out hadiths graded weak, off by default
+
+Running setup again changes only the options you give it, so the channel keeps its reading position. Each channel keeps its own counts and its own place, and you can run it in as many channels as you like.
+
+## Commands
+
+All commands are under /bismillah. The first four need the Manage Channels permission; anyone in the server can use the rest.
+
+- `/bismillah setup`: turn on daily messages in a channel and choose its settings
+- `/bismillah status`: show which channels are set up and where each one is up to
+- `/bismillah diagnose`: check every channel and say what is stopping it from posting (add `send_test:True` to try a real message)
+- `/bismillah stop`: stop daily messages in a channel and delete its stored settings
+- `/bismillah random`: post a random hadith now
+- `/bismillah specific`: post a hadith by book, chapter and number
+- `/bismillah random_name`: post a random name of Allah
+- `/bismillah specific_name`: post one name of Allah by its number
+- `/bismillah specific_names`: post three names of Allah, starting from a number
+- `/bismillah books`: list the collections and their ids
+- `/bismillah chapters`: list the chapters inside a collection
+
+## The 19 hadith collections
+
+Sahih al-Bukhari, Sahih Muslim, Sunan al-Nasa'i, Sunan Abi Dawud, Jami' al-Tirmidhi, Sunan Ibn Majah, Muwatta Malik, Musnad Ahmad ibn Hanbal, Sunan al-Darimi, The Forty Hadith of Imam Nawawi, The Forty Hadith Qudsi, The Forty Hadith of Shah Waliullah, Riyad as-Salihin, Mishkat al-Masabih, Al-Adab Al-Mufrad, Shama'il Muhammadiyah, Bulugh al-Maram, Hisn al-Muslim, and Special Virtues of the Qur'an's Chapters and Verses.
+
+A new channel starts at the beginning of Sahih al-Bukhari unless you give it a starting point. The books page lists every chapter, its hadith count and the order a channel works through them.
+
+## Privacy
+
+HadithBot stores one row for each channel you set it up in: the channel and server it posts to, the server's member count, its settings and where it is up to. It runs without Discord's Message Content and Server Members intents, so it cannot read your messages and has no list of your members. `/bismillah stop` deletes the channel's row.
+
+## Pages
+
+- [HadithBot home](https://hadithbot.app/): what a daily message looks like, setup, every command and the FAQ
+- [How to send a daily hadith to your Discord server](https://hadithbot.app/send-daily-hadith-discord): step-by-step setup, and what to do when it isn't posting
+- [The 99 Names of Allah](https://hadithbot.app/99-names-of-allah): all 99 names with Arabic, transliteration and meaning, the same list the bot posts
+- [Books and chapters](https://hadithbot.app/books): the 19 collections, every chapter, and the ids for /bismillah setup
+- [Privacy policy](https://hadithbot.app/privacy)
+- [Terms](https://hadithbot.app/terms)
+- [Source code on GitHub](https://github.com/SaiyedRushan/HadithBot)
+- [Report a problem](https://github.com/SaiyedRushan/HadithBot/issues)
