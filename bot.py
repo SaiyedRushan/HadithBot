@@ -56,8 +56,10 @@ from utils import (
     getHadithFormattedMessage,
     getNameFormattedMessage,
     load_custom_limits,
+    FABRICATED_REPLY,
     resolve_start_position,
     setup_reply,
+    skip_weak_reply,
     stopped_text,
     update_for,
     warned_recently,
@@ -260,7 +262,11 @@ class HadithBot(commands.Bot):
                 # chapter/book boundaries so the full daily count is sent even when
                 # the current chapter has fewer hadiths left than hadiths_per_day
                 hadith = get_next_hadiths(
-                    last_hadith_no, last_book_no, last_chapter_no, hadiths_per_day
+                    last_hadith_no,
+                    last_book_no,
+                    last_chapter_no,
+                    hadiths_per_day,
+                    skip_weak=bool(channel_row.get("skip_weak_hadiths")),
                 )
 
                 if hadith:
@@ -778,7 +784,16 @@ class HadithCommands(app_commands.Group):
     async def random(self, interaction: discord.Interaction):
         # Ephemeral so the result is visible only to the member who ran it.
         await interaction.response.defer(ephemeral=True)
-        hadith = get_random_hadith()
+        # Follow this channel's weak-hadith setting, if it has daily messages.
+        row = None
+        if interaction.channel_id is not None:
+            try:
+                row = get_channel_state(str(interaction.channel_id))
+            except Exception:
+                self.bot.logger.error("Failed to read channel state", exc_info=True)
+        hadith = get_random_hadith(
+            skip_weak=bool((row or {}).get("skip_weak_hadiths"))
+        )
         if not hadith:
             await interaction.followup.send(
                 "Couldn't fetch a hadith right now. Please try again.",
@@ -805,6 +820,9 @@ class HadithCommands(app_commands.Group):
                 "No hadith found for that book, chapter, and hadith combination.",
                 ephemeral=True,
             )
+            return
+        if (hadith[0] or {}).get("grade") == "mawdu":
+            await interaction.followup.send(FABRICATED_REPLY, ephemeral=True)
             return
         await self.bot.reply_formatted_hadith(interaction, hadith[0])
 
@@ -852,6 +870,7 @@ class HadithCommands(app_commands.Group):
         start_name="Name number to start from (blank keeps current)",
         name_match="Post a daily game after the hadith: match 10 names of Allah to their meanings. Blank keeps the current setting.",
         quran_verse="Start each day's message with a verse of the Quran. On by default. Blank keeps the current setting.",
+        skip_weak_hadiths="Leave out hadiths graded weak (da'if). Off by default. Blank keeps the current setting.",
     )
     async def setup(
         self,
@@ -865,6 +884,7 @@ class HadithCommands(app_commands.Group):
         start_name: Optional[int] = None,
         name_match: Optional[bool] = None,
         quran_verse: Optional[bool] = None,
+        skip_weak_hadiths: Optional[bool] = None,
     ):
         await interaction.response.defer(ephemeral=True)
         target = channel or interaction.channel
@@ -948,6 +968,7 @@ class HadithCommands(app_commands.Group):
             guild_member_count=target.guild.member_count,
             name_match_enabled=name_match,
             ayah_enabled=quran_verse,
+            skip_weak_hadiths=skip_weak_hadiths,
         )
         verb = "updated for" if existing else "set up for"
         reply = setup_reply(target.mention, verb, hpd, npd)
@@ -968,6 +989,8 @@ class HadithCommands(app_commands.Group):
                 "\nEach day's message also starts with a verse of the Quran. To leave "
                 "it out, run `/bismillah setup quran_verse:False` in that channel."
             )
+        if skip_weak_hadiths is not None:
+            reply += "\n" + skip_weak_reply(skip_weak_hadiths, target.mention)
         await interaction.followup.send(reply, ephemeral=True)
 
     @app_commands.command(name="stop")
@@ -1029,6 +1052,7 @@ class HadithCommands(app_commands.Group):
                 f"(next: book {row['last_book_id']}, chapter {row['last_chapter_id']}, "
                 f"hadith {row['last_hadith_no']}, name #{row['last_name_no']})"
                 + (" · plus a verse of the Quran" if ayah_on(row) else "")
+                + (" · weak hadiths left out" if row.get("skip_weak_hadiths") else "")
             )
 
         if not lines:

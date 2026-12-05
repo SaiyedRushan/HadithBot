@@ -13,6 +13,9 @@ from utils import (
     exact_sunnah_url,
     grade_line,
     section_title,
+    grade_filter,
+    skip_weak_reply,
+    FABRICATED_REPLY,
     resolve_start_position,
     channel_max,
     daily_count,
@@ -357,3 +360,32 @@ def test_section_title_tidies_whitespace_and_handles_blanks():
     assert section_title({"section_english": "  Prayer \n at   Night "}) == "Prayer at Night"
     assert section_title({"section_english": "   "}) is None
     assert section_title({}) is None
+
+
+# --- skip weak hadiths -------------------------------------------------------
+
+def test_grade_filter_never_lets_fabricated_through():
+    f = grade_filter(False)
+    assert f == "grade.is.null,grade.neq.mawdu"
+
+
+def test_grade_filter_with_skip_weak_keeps_only_sahih_hasan_and_ungraded():
+    f = grade_filter(True)
+    assert f == "grade.is.null,grade.in.(sahih,hasan)"
+    assert "daif" not in f and "mawdu" not in f
+
+
+def test_skip_weak_reply_says_what_changed():
+    on = skip_weak_reply(True, "#hadith")
+    off = skip_weak_reply(False, "#hadith")
+    assert "**left out** in #hadith" in on and "Fabricated hadiths are never sent." in on
+    assert "**included** in #hadith" in off and "⚠️" in off
+
+
+def test_fabricated_reply_names_the_grade():
+    assert "fabricated (mawdu')" in FABRICATED_REPLY
+
+
+def test_skip_weak_text_has_no_em_dashes():
+    for text in (skip_weak_reply(True, "#c"), skip_weak_reply(False, "#c"), FABRICATED_REPLY):
+        assert "\u2014" not in text

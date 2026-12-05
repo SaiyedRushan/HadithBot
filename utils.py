@@ -404,6 +404,38 @@ def section_title(hadith: dict, limit: int = _SECTION_MAX) -> Optional[str]:
 
 # Plain-English meaning beside each grade term, since most readers won't know
 # what "hasan" or "da'if" mean.
+def grade_filter(skip_weak: bool) -> str:
+    """The PostgREST ``or`` filter for which hadiths a channel may be sent.
+
+    Hadiths graded fabricated (mawdu') are never sent to anyone. With
+    ``skip_weak`` on, weak (da'if) ones are left out too, so only sahih and
+    hasan come through. Ungraded hadiths always come through: whole books have
+    no grades (Riyad as-Salihin, Malik, Darimi, Hisn al-Muslim), and leaving
+    them out would empty those books.
+    """
+    if skip_weak:
+        return "grade.is.null,grade.in.(sahih,hasan)"
+    return "grade.is.null,grade.neq.mawdu"
+
+
+FABRICATED_REPLY = (
+    "That hadith is graded fabricated (mawdu'), so HadithBot doesn't send it."
+)
+
+
+def skip_weak_reply(on: bool, mention: str) -> str:
+    """The setup reply line after an admin changes the weak-hadith setting."""
+    if on:
+        return (
+            f"Hadiths graded weak (da'if) are now **left out** in {mention}. "
+            "Fabricated hadiths are never sent."
+        )
+    return (
+        f"Hadiths graded weak (da'if) are now **included** in {mention}, "
+        "marked with ⚠️."
+    )
+
+
 _GRADE_MEANING = {
     "sahih": "authentic",
     "hasan": "good",

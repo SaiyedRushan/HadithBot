@@ -6,7 +6,7 @@ from typing import Optional, cast
 from supabase import create_client, Client
 from dotenv import load_dotenv
 
-from utils import BOT_REMOVED
+from utils import BOT_REMOVED, grade_filter
 
 load_dotenv()
 
@@ -38,6 +38,7 @@ def save_channel_state(
     mark_sent: bool = False,
     name_match_enabled: Optional[bool] = None,
     ayah_enabled: Optional[bool] = None,
+    skip_weak_hadiths: Optional[bool] = None,
 ):
     record = {
         "channel_id": channel_id,
@@ -60,6 +61,8 @@ def save_channel_state(
         record["name_match_enabled"] = name_match_enabled
     if ayah_enabled is not None:
         record["ayah_enabled"] = ayah_enabled
+    if skip_weak_hadiths is not None:
+        record["skip_weak_hadiths"] = skip_weak_hadiths
     # Human-readable labels so rows are identifiable at a glance. Refreshed on
     # every save (server/channel renames happen), hence not gated behind "new only".
     if channel_name is not None:
@@ -328,26 +331,28 @@ def _get_max_hadith_id() -> int:
     return cached
 
 
-def _random_hadith_query():
+def _random_hadith_query(skip_weak: bool = False):
     return (
         supabase.table("hadiths")
         .select("*, chapters(*), books_metadata(*)")
         .neq("english_narrator", "")
         .neq("english_text", "")
+        .or_(grade_filter(skip_weak))
         .order("id")
         .limit(1)
     )
 
 
-def get_random_hadith():
+def get_random_hadith(skip_weak: bool = False):
+    """A random hadith. Fabricated ones never; weak ones only if allowed."""
     max_id = _get_max_hadith_id()
     if not max_id:
         return None
     random_id = random.randint(1, max_id)
-    res = _random_hadith_query().gte("id", random_id).execute()
+    res = _random_hadith_query(skip_weak).gte("id", random_id).execute()
     if not res.data:
         # random_id landed past the last hadith with non-empty text; wrap to the first.
-        res = _random_hadith_query().execute()
+        res = _random_hadith_query(skip_weak).execute()
     return res.data[0] if res.data else None
 
 
@@ -381,8 +386,19 @@ def get_hadith_in_same_chapter_and_book(
     return res.data
 
 
-def get_next_hadiths(hadith_no: int, book_no: int, chapter_no: int, count: int = 1):
+def get_next_hadiths(
+    hadith_no: int,
+    book_no: int,
+    chapter_no: int,
+    count: int = 1,
+    skip_weak: bool = False,
+):
     """Up to `count` hadiths in reading order starting at the given position.
+
+    Hadiths graded fabricated are always passed over, and weak ones too when
+    ``skip_weak`` is set (see utils.grade_filter). The start row is looked up
+    without the filter, so a channel whose saved position sits on a skipped
+    hadith still finds its place and moves past it.
 
     Unlike get_hadith_in_same_chapter_and_book, this crosses chapter and book
     boundaries: if the current chapter runs out mid-batch it keeps going into
@@ -405,6 +421,7 @@ def get_next_hadiths(hadith_no: int, book_no: int, chapter_no: int, count: int =
         supabase.table("hadiths")
         .select("*, chapters(*), books_metadata(*)")
         .gte("id", start_id)
+        .or_(grade_filter(skip_weak))
         .order("id")
         .limit(count)
         .execute()

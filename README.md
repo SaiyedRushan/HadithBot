@@ -305,6 +305,19 @@ from the date and fetches it once from alquran.cloud (Arabic plus Saheeh
 International), so there is no Quran table in the database.
 
 ```
+/bismillah setup skip_weak_hadiths:True
+```
+
+Leaves out hadiths graded weak (da'if) in that channel, so it only gets ones graded
+sahih or hasan, plus ungraded ones (whole books such as Riyad as-Salihin, Malik and
+Hisn al-Muslim have no grades). Off by default; `skip_weak_hadiths:False` turns it off
+again. Hadiths graded fabricated (mawdu') are never sent to any channel, whatever
+this says, and `/bismillah specific` refuses them. Grades come from sunnah.com
+(`hadiths.grade`); the filter is `utils.grade_filter`, applied in `db.get_next_hadiths`
+and `db.get_random_hadith`. Skipped hadiths are passed over, so the channel's place
+in the book still moves forward.
+
+```
 /bismillah diagnose
 /bismillah diagnose send_test:True
 ```
