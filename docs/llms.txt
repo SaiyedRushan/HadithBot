@@ -2,7 +2,7 @@
 
 > HadithBot is a free, open source Discord bot. Every day at 6:00 PM Toronto time it posts a verse of the Quran, a hadith with its grade, and one of the 99 names of Allah to the channels you choose. You set it up with one command: /bismillah setup.
 
-It runs on Discord only, and it is made for MSAs (Muslim student associations), halaqa groups and servers shared by friends. It costs nothing, has no accounts and no tracking, and every line of its code is on GitHub. Each server can rename the bot, so in some servers it shows up under a nickname such as "Akh".
+It runs on Discord only, and it is made for MSAs (Muslim student associations), halaqa groups and servers shared by friends. It costs nothing, has no accounts and no tracking, and every line of its code is on GitHub. On Discord the bot is called Akh (it was called HadithBot before), and that is the name you see in your server and on top.gg.
 
 ## What each daily message contains
 
