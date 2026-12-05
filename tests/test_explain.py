@@ -37,6 +37,17 @@ def test_short_hadith_goes_in_whole_with_book_and_chapter():
     assert prompt.endswith("Narrated Abu Hurairah: Actions are judged by intentions.")
 
 
+def test_prompt_tells_chatgpt_the_grade():
+    h = {**make_hadith(text="Some text."), "grade": "daif", "grade_text": "Da'if", "grade_by": "Al-Albani"}
+    prompt = prompt_of(chatgpt_explain_url(h)[0])
+    assert "It is graded Da'if by Al-Albani." in prompt
+
+
+def test_prompt_has_no_grade_sentence_when_ungraded():
+    prompt = prompt_of(chatgpt_explain_url(make_hadith(text="Some text."))[0])
+    assert "graded" not in prompt
+
+
 def test_long_hadith_is_cut_on_a_word_and_fits():
     # Longer than the longest hadith in the dataset (~9.7k chars).
     text = " ".join(f"word{i}" for i in range(2500))

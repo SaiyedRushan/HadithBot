@@ -43,8 +43,15 @@ def test_view_has_lookup_and_flag_buttons():
     view = build_hadith_view(make_hadith())
     assert view is not None
     labels = [b.label for b in buttons(view)]
-    assert "Sunnah.com" in labels
+    assert "Search on Sunnah.com" in labels  # no sunnah_ref: falls back to search
     assert "Report" in labels
+
+
+def test_lookup_button_says_open_when_the_link_is_exact():
+    view = build_hadith_view({**make_hadith(), "sunnah_ref": "bukhari:1"})
+    link = [b for b in buttons(view) if b.url][0]
+    assert link.label == "Open on Sunnah.com"
+    assert link.url == "https://sunnah.com/bukhari:1"
 
 
 def test_flag_button_carries_the_hadith_id():

@@ -17,6 +17,7 @@ from utils import (
     FLAG_ALERT_USER_ID,
     compose_explain_reply,
     compose_flag_alert,
+    exact_sunnah_url,
     sunnah_url,
 )
 
@@ -199,10 +200,13 @@ def build_hadith_view(hadith: dict) -> Optional[discord.ui.View]:
         return None
     view = discord.ui.View(timeout=None)
     if url:
+        # The label says which kind of link it is before anyone presses it: the
+        # hadith's own page, or a search that should bring it up first.
+        exact = exact_sunnah_url(hadith) is not None
         view.add_item(
             discord.ui.Button(
-                label="Sunnah.com",
-                emoji="🔎",
+                label="Open on Sunnah.com" if exact else "Search on Sunnah.com",
+                emoji="📖" if exact else "🔎",
                 style=discord.ButtonStyle.link,
                 url=url,
             )

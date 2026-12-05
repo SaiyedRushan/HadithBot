@@ -10,6 +10,8 @@ from utils import (
     getNameFormattedMessage,
     getHadithFormattedMessage,
     sunnah_url,
+    exact_sunnah_url,
+    grade_line,
     resolve_start_position,
     channel_max,
     daily_count,
@@ -119,14 +121,34 @@ def test_get_hadith_formatted_message_respects_discord_limit():
 
 # --- sunnah_url --------------------------------------------------------------
 
-def test_sunnah_url_is_text_search_not_deep_link():
-    # id_in_book does NOT map to sunnah.com reference numbers, so a deep link by
-    # number would point at the wrong hadith -- we link to a text search instead.
+def test_sunnah_url_links_straight_to_the_stored_ref():
+    h = {**make_hadith(), "sunnah_ref": "bukhari:5531"}
+    assert sunnah_url(h) == "https://sunnah.com/bukhari:5531"
+    assert exact_sunnah_url(h) == "https://sunnah.com/bukhari:5531"
+
+
+def test_sunnah_url_accepts_lettered_numbers_and_urns():
+    assert sunnah_url({**make_hadith(), "sunnah_ref": "muslim:8a"}) == "https://sunnah.com/muslim:8a"
+    assert sunnah_url({**make_hadith(), "sunnah_ref": "urn/1005720"}) == "https://sunnah.com/urn/1005720"
+
+
+def test_sunnah_url_ignores_refs_sunnah_com_would_misroute():
+    # "bukhari:5709-5712" opens Bukhari 5688 on sunnah.com, so a ref in any
+    # shape other than collection:number or urn/<id> falls back to search.
+    for bad in ("bukhari:5709-5712", "muslim:546b-d", "https://evil.example", "bukhari:", " "):
+        h = {**make_hadith(text="The Prophet went out towards the Musalla."), "sunnah_ref": bad}
+        assert exact_sunnah_url(h) is None
+        assert sunnah_url(h).startswith("https://sunnah.com/search?q=")
+
+
+def test_sunnah_url_without_ref_is_text_search_not_deep_link():
+    # id_in_book does NOT map to sunnah.com reference numbers, so without a
+    # stored sunnah_ref we link to a text search, never a deep link by number.
     h = make_hadith(text="The Prophet went out towards the Musalla for the Istisqa prayer.")
     url = sunnah_url(h)
     assert url.startswith("https://sunnah.com/search?q=")
     assert "Musalla" in url  # a distinctive word from the text seeds the query
-    assert "bukhari:" not in url  # never a (mis-aligned) deep link by number
+    assert "bukhari:" not in url
 
 
 def test_sunnah_url_uses_leading_words_up_to_the_word_cap():
@@ -266,3 +288,42 @@ def test_stopped_text_without_a_date_or_known_reason():
     assert stopped_text({"stopped_at": "2026-10-25T12:00:00Z", "stopped_reason": "?"}) == (
         "Stopped on Oct 25: no reason was recorded."
     )
+
+
+# --- grades ------------------------------------------------------------------
+
+def test_grade_line_names_the_grade_its_meaning_and_who_graded_it():
+    h = {**make_hadith(), "grade": "hasan", "grade_text": "Hasan Sahih", "grade_by": "Darussalam"}
+    assert grade_line(h) == "Grade: Hasan Sahih (good), graded by Darussalam"
+
+
+def test_grade_line_warns_on_weak_and_fabricated():
+    weak = {**make_hadith(), "grade": "daif", "grade_text": "Da'if", "grade_by": "Al-Albani"}
+    fake = {**make_hadith(), "grade": "mawdu", "grade_text": "Mawdu'", "grade_by": None}
+    assert grade_line(weak) == "⚠️ Grade: Da'if (weak), graded by Al-Albani"
+    assert grade_line(fake) == "⚠️ Grade: Mawdu' (fabricated)"
+
+
+def test_grade_line_is_none_without_a_usable_grade():
+    assert grade_line(make_hadith()) is None
+    assert grade_line({**make_hadith(), "grade": None, "grade_text": "Mauquf"}) is None
+    assert grade_line({**make_hadith(), "grade": "sahih", "grade_text": ""}) is None
+
+
+def test_grade_goes_under_the_hadith_as_small_print():
+    h = {**make_hadith(), "grade": "sahih", "grade_text": "Sahih", "grade_by": None}
+    msgs = getHadithFormattedMessage(h)
+    assert msgs[-1].endswith("\n-# Grade: Sahih (authentic)")
+    assert "hadith text" in msgs[-1]
+
+
+def test_grade_gets_its_own_message_when_the_last_chunk_is_full():
+    h = {**make_hadith(text="x" * 1970), "grade": "daif", "grade_text": "Da'if", "grade_by": "Al-Albani"}
+    msgs = getHadithFormattedMessage(h)
+    assert msgs[-1] == "-# ⚠️ Grade: Da'if (weak), graded by Al-Albani"
+    assert all(len(m) <= DISCORD_MAX for m in msgs)
+
+
+def test_no_grade_adds_nothing():
+    msgs = getHadithFormattedMessage(make_hadith())
+    assert "Grade" not in " ".join(msgs)

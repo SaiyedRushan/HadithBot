@@ -9,7 +9,14 @@ import os
 from urllib.parse import quote, urlencode
 import re
 
+_SUNNAH = "https://sunnah.com/"
 _SUNNAH_SEARCH = "https://sunnah.com/search?q="
+# A stored sunnah_ref is either "<collection>:<number>" with a plain number
+# ("bukhari:5531", "muslim:8a") or "urn/<id>", sunnah.com's permanent id for one
+# hadith. Anything else is ignored rather than trusted: ranged numbers such as
+# "bukhari:5709-5712" open the wrong hadith on sunnah.com, so they were stored
+# as urn/ links instead (see sql/2026-12-05-sunnah-refs.sql).
+_SUNNAH_REF = re.compile(r"^(?:[a-z0-9]+:[0-9]+[a-z]?|urn/[0-9]+)$")
 # Use the opening words of the hadith as the search phrase. More words sharpen
 # the match (some hadiths share a generic opening with a parallel narration),
 # but Discord caps a link-button URL at 512 chars, so we also stop once the
@@ -19,22 +26,29 @@ _MAX_WORDS = 25
 _MAX_URL_LEN = 500  # safely under Discord's 512-char button-URL limit
 
 
-def sunnah_url(hadith) -> Optional[str]:
-    """Build a sunnah.com link so readers can look a hadith up for more info.
+def exact_sunnah_url(hadith) -> Optional[str]:
+    """The hadith's own sunnah.com page, when we know which one it is.
 
-    This dataset's ``id_in_book`` is a sequential 1, 2, 3... counter per book.
-    It does NOT line up with sunnah.com's published reference numbers, which use
-    compound entries (e.g. 3000a / 3000b) and differ in total count per book. A
-    deep link like ``sunnah.com/bukhari:<id_in_book>`` therefore matches only at
-    hadith #1 and then drifts -- landing on the wrong hadith, or 404ing, for the
-    rest of the book (verified against sunnah.com across several collections).
-
-    So instead we link to a sunnah.com text search seeded with the opening words
-    of the hadith's English text. That distinctive snippet brings the exact
-    hadith back as the top result (or, for hadiths with a near-identical
-    parallel narration, that sibling -- still the same content), and the link is
-    correct for every book.
+    ``sunnah_ref`` was matched by text against sunnah.com's own database, which
+    covers ~86% of rows. Malik, Darimi and most of Bulugh have none.
+    ``id_in_book`` can't stand in for it: it's a sequential 1, 2, 3... counter
+    that drifts from sunnah.com's numbering after the first few hadiths.
     """
+    ref = (hadith.get("sunnah_ref") or "").strip()
+    return _SUNNAH + ref if _SUNNAH_REF.match(ref) else None
+
+
+def sunnah_url(hadith) -> Optional[str]:
+    """A sunnah.com link so readers can look a hadith up for more info.
+
+    The exact page when the hadith has a ``sunnah_ref`` (see exact_sunnah_url).
+    Otherwise a sunnah.com text search seeded with the opening words of the
+    hadith's English text, which usually brings the hadith back as the top
+    result (or a near-identical parallel narration).
+    """
+    exact = exact_sunnah_url(hadith)
+    if exact:
+        return exact
     text = (hadith.get("english_text") or "").replace("ﷺ", " ")  # drop the ﷺ glyph
     # ASCII words/digits only: enough to match (names like "Muzdalifa"/"Uhban"
     # come through) without dragging in diacritics that could break a match.
@@ -77,8 +91,15 @@ def chatgpt_explain_url(hadith: dict) -> tuple[str, bool]:
     source = f" from {book}" if book else ""
     if chapter:
         source += f', chapter "{chapter}"'
+    # Tell ChatGPT the grade so it doesn't present a weak hadith as authentic.
+    graded = ""
+    if hadith.get("grade_text") and _GRADE_MEANING.get(hadith.get("grade") or ""):
+        graded = f" It is graded {hadith['grade_text']}"
+        if hadith.get("grade_by"):
+            graded += f" by {hadith['grade_by']}"
+        graded += "."
     head = (
-        f"Please explain this hadith{source}. What does it mean, and what "
+        f"Please explain this hadith{source}.{graded} What does it mean, and what "
         "lessons do scholars take from it?\n\n"
     )
     body = " ".join(
@@ -342,7 +363,46 @@ def getHadithFormattedMessage(hadith) -> list[str]:
             formatted_messages.append(formatted_hadith[:split_index])
             formatted_hadith = formatted_hadith[split_index:].lstrip()
 
+    # The grade goes under the text as small print, added after splitting so it
+    # can never be cut in half: on the last chunk when it fits, else on its own.
+    grade = grade_line(hadith)
+    if grade:
+        subtext = f"-# {grade}"
+        if len(formatted_messages[-1]) + 1 + len(subtext) <= 2000:
+            formatted_messages[-1] += "\n" + subtext
+        else:
+            formatted_messages.append(subtext)
+
     return formatted_messages
+
+
+# Plain-English meaning beside each grade term, since most readers won't know
+# what "hasan" or "da'if" mean.
+_GRADE_MEANING = {
+    "sahih": "authentic",
+    "hasan": "good",
+    "daif": "weak",
+    "mawdu": "fabricated",
+}
+
+
+def grade_line(hadith: dict) -> Optional[str]:
+    """How scholars graded this hadith, in one line, or None if it has no grade.
+
+    e.g. "⚠️ Grade: Da'if (weak), graded by Al-Albani". The warning sign marks
+    weak and fabricated hadiths so they stand out from authentic ones.
+    """
+    category = hadith.get("grade") or ""
+    text = (hadith.get("grade_text") or "").strip()
+    meaning = _GRADE_MEANING.get(category)
+    if not meaning or not text:
+        return None
+    line = f"Grade: {text} ({meaning})"
+    if hadith.get("grade_by"):
+        line += f", graded by {hadith['grade_by']}"
+    if category in ("daif", "mawdu"):
+        line = "⚠️ " + line
+    return line
 
 
 def find_last_newline(message: str):
