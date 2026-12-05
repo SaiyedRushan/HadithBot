@@ -12,6 +12,7 @@ from utils import (
     sunnah_url,
     exact_sunnah_url,
     grade_line,
+    section_title,
     resolve_start_position,
     channel_max,
     daily_count,
@@ -327,3 +328,32 @@ def test_grade_gets_its_own_message_when_the_last_chunk_is_full():
 def test_no_grade_adds_nothing():
     msgs = getHadithFormattedMessage(make_hadith())
     assert "Grade" not in " ".join(msgs)
+
+
+# --- sub-chapter titles ------------------------------------------------------
+
+def test_section_title_goes_under_the_heading():
+    h = {**make_hadith(), "section_english": "How the Divine Revelation started"}
+    heading = getHadithFormattedMessage(h)[0]
+    assert heading.startswith("### 📖 Book: Sahih al-Bukhari - Chapter: Revelation\n")
+    assert heading.endswith("**Section:** How the Divine Revelation started\n")
+
+
+def test_no_section_leaves_the_heading_as_it_was():
+    heading = getHadithFormattedMessage(make_hadith())[0]
+    assert heading == "### 📖 Book: Sahih al-Bukhari - Chapter: Revelation\n"
+
+
+def test_long_section_is_cut_on_a_word():
+    long = "The Statement of Allah " + " ".join(f"word{i}" for i in range(300))
+    title = section_title({"section_english": long})
+    assert title is not None and len(title) <= 200
+    assert title.endswith("…")
+    assert not title[:-1].endswith(" ")
+    assert title[:-1].split()[-1].startswith("word")  # a whole word, not half of one
+
+
+def test_section_title_tidies_whitespace_and_handles_blanks():
+    assert section_title({"section_english": "  Prayer \n at   Night "}) == "Prayer at Night"
+    assert section_title({"section_english": "   "}) is None
+    assert section_title({}) is None

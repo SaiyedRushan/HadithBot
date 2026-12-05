@@ -91,6 +91,9 @@ def chatgpt_explain_url(hadith: dict) -> tuple[str, bool]:
     source = f" from {book}" if book else ""
     if chapter:
         source += f', chapter "{chapter}"'
+    section = section_title(hadith)
+    if section:
+        source += f', section "{section}"'
     # Tell ChatGPT the grade so it doesn't present a weak hadith as authentic.
     graded = ""
     if hadith.get("grade_text") and _GRADE_MEANING.get(hadith.get("grade") or ""):
@@ -343,7 +346,11 @@ def getHadithFormattedMessage(hadith) -> list[str]:
     # hadith far more than it needs to. A heading marks the start of each hadith
     # just as clearly and leaves the body at full width.
     formatted_messages = []
-    formatted_messages.append(f"### 📖 Book: {hadith['books_metadata']['english_title']} - Chapter: {hadith['chapters']['english']}\n")
+    heading = f"### 📖 Book: {hadith['books_metadata']['english_title']} - Chapter: {hadith['chapters']['english']}\n"
+    section = section_title(hadith)
+    if section:
+        heading += f"**Section:** {section}\n"
+    formatted_messages.append(heading)
     # We deliberately don't show id_in_book here: it's a sequential per-book
     # counter that does NOT match sunnah.com's published reference numbers, so a
     # "#1000" would read as a citation a reader couldn't reproduce. The
@@ -374,6 +381,25 @@ def getHadithFormattedMessage(hadith) -> list[str]:
             formatted_messages.append(subtext)
 
     return formatted_messages
+
+
+_SECTION_MAX = 200
+
+
+def section_title(hadith: dict, limit: int = _SECTION_MAX) -> Optional[str]:
+    """The sub-chapter heading this hadith sits under, shortened for display.
+
+    e.g. "How the Divine Revelation started being revealed to Allah's
+    Messenger". Some of Bukhari's headings quote whole verses and run past
+    1,000 characters, so anything over `limit` is cut at a word with "…".
+    """
+    text = " ".join((hadith.get("section_english") or "").split())
+    if not text:
+        return None
+    if len(text) <= limit:
+        return text
+    cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(" ,;:-(")
+    return cut + "…"
 
 
 # Plain-English meaning beside each grade term, since most readers won't know
