@@ -57,9 +57,13 @@ def collect_stats() -> list[tuple[str, str]]:
     """(value, label) pairs for the stat row, from the live database."""
     # Imported here rather than at module scope so --no-stats works without any
     # database credentials -- db.py raises on import when they're missing.
-    from db import get_channels
+    from db import get_channels, get_telegram_chats
+    from utils import TELEGRAM_PRODUCTION_BOT_ID
 
     rows = get_channels()
+    # Telegram groups and channels, counted for the production bot only (the
+    # dev bot shares the database). Left out until that bot exists.
+    tg_rows = get_telegram_chats(TELEGRAM_PRODUCTION_BOT_ID) if TELEGRAM_PRODUCTION_BOT_ID else []
     guilds = {r["guild_id"] for r in rows if r.get("guild_id")}
     unlabelled = sum(1 for r in rows if not r.get("guild_id"))
     if unlabelled:
@@ -71,16 +75,23 @@ def collect_stats() -> list[tuple[str, str]]:
     # daily_count, not the raw column: rows from before the cap can hold up to 10.
     limits = load_custom_limits()
     per_day = sum(
-        daily_count(r.get("hadiths_per_day"), channel_max(r["channel_id"], limits))
-        + daily_count(r.get("names_per_day"), channel_max(r["channel_id"], limits))
-        for r in rows
+        daily_count(r.get(f"{kind}_per_day"), channel_max(r.get("channel_id") or r.get("chat_id"), limits))
+        for r in rows + tg_rows
+        for kind in ("hadiths", "names")
     )
 
     stats = [
         (f"{len(guilds):,}", "server" if len(guilds) == 1 else "servers"),
         (f"{len(rows):,}", "channel" if len(rows) == 1 else "channels"),
-        (f"{per_day:,}", "reminders a day"),
     ]
+    if tg_rows:
+        stats.append(
+            (
+                f"{len(tg_rows):,}",
+                "Telegram group or channel" if len(tg_rows) == 1 else "Telegram groups and channels",
+            )
+        )
+    stats.append((f"{per_day:,}", "reminders a day"))
 
     # People in those servers. Counted once per server, not once per channel,
     # since two channels in the same server reach the same members. Rows saved
@@ -92,9 +103,11 @@ def collect_stats() -> list[tuple[str, str]]:
         for r in rows
         if r.get("guild_id") and r.get("guild_member_count")
     }
-    if len(per_guild) == len(guilds) and per_guild:
-        members = sum(per_guild.values())
-        stats.append((f"{members:,}", "people in those servers"))
+    tg_members = [r.get("member_count") for r in tg_rows]
+    if len(per_guild) == len(guilds) and per_guild and all(tg_members):
+        members = sum(per_guild.values()) + sum(tg_members)
+        label = "people in those servers and groups" if tg_rows else "people in those servers"
+        stats.append((f"{members:,}", label))
     elif guilds:
         missing = len(guilds) - len(per_guild)
         print(

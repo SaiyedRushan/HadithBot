@@ -1,4 +1,5 @@
-.PHONY: install dev dev-server test lint format site site-wall books \
+.PHONY: install dev dev-server dev-telegram test lint format site site-wall books \
+        logs-telegram health-telegram \
         logs status deploy restart shell health errors sends grep stale \
         members update-preview update-test help
 
@@ -20,6 +21,9 @@ dev:  ## Autoreload the bot on save (nodemon-style; bot only)
 
 dev-server:  ## Autoreload the full server on save (bot + /health on :8080)
 	uv run watchmedo auto-restart --patterns='*.py' --recursive -- python server.py
+
+dev-telegram:  ## Autoreload the Telegram bot on save (needs TELEGRAM_TOKEN for the dev bot)
+	uv run watchmedo auto-restart --patterns='*.py' --recursive -- python telegram_bot.py
 
 test:  ## Run the test suite
 	uv run pytest -q
@@ -49,6 +53,12 @@ status:  ## Is the bot up? Container state + the last few log lines
 
 health:  ## Ask the running bot for its own health (gateway state, guild count)
 	@ssh $(VM) 'curl -s localhost:8080/health' && echo
+
+logs-telegram:  ## Tail just the Telegram bot's logs on the VM (Ctrl-C to stop)
+	ssh -t $(VM) 'cd $(APP_DIR) && docker compose logs -f --tail 100 hadithbot-telegram'
+
+health-telegram:  ## Ask the running Telegram bot whether it's polling
+	@ssh $(VM) 'cd $(APP_DIR) && docker compose exec -T hadithbot-telegram python -c "import urllib.request;print(urllib.request.urlopen(\"http://localhost:8081/health\").read().decode())"'
 
 errors:  ## Just the errors and warnings from the last day
 	@ssh $(VM) 'cd $(APP_DIR) && docker compose logs --since 24h 2>&1 | grep -iE "error|warning|traceback|failed" | tail -40' \

@@ -216,23 +216,30 @@ def save_hadith_flag(
     guild_id: Optional[str] = None,
     guild_name: Optional[str] = None,
     channel_id: Optional[str] = None,
+    platform: str = "discord",
 ) -> None:
     """Record a reader's report that a hadith looks wrong.
 
     Upserted on (hadith_id, user_id) so a second flag from the same reader
     updates their note rather than piling up duplicate rows -- the count of
     flags on a hadith should mean "this many people", not "this many clicks".
+
+    ``platform`` is only written for Telegram: the column defaults to discord,
+    so Discord reports save the same way whether or not the column exists yet.
     """
+    record = {
+        "hadith_id": hadith_id,
+        "user_id": user_id,
+        "reason": reason,
+        "guild_id": guild_id,
+        "guild_name": guild_name,
+        "channel_id": channel_id,
+        "resolved": False,
+    }
+    if platform != "discord":
+        record["platform"] = platform
     supabase.table("hadith_flags").upsert(
-        {
-            "hadith_id": hadith_id,
-            "user_id": user_id,
-            "reason": reason,
-            "guild_id": guild_id,
-            "guild_name": guild_name,
-            "channel_id": channel_id,
-            "resolved": False,
-        },
+        record,
         on_conflict="hadith_id,user_id",
     ).execute()
 
@@ -696,3 +703,111 @@ def get_played_day_keys(channel_id: str, limit: int = 400) -> list[str]:
         .data
     )
     return [str(r["day_key"]) for r in cast(list[dict], rows)]
+
+
+# ---------------------------------------------------------------- Telegram
+#
+# telegram_chat_state is the Telegram bot's discord_channel_state. Every query
+# names the bot it is for (bot_id), so the dev bot and the production bot never
+# touch each other's chats. See sql/2026-12-06-telegram.sql.
+
+TELEGRAM_CHATS = "telegram_chat_state"
+
+
+def save_telegram_chat(bot_id: int, chat_id: str, values: dict) -> None:
+    """Create or update one chat's row, writing only the columns in ``values``.
+
+    With chat_type in ``values`` this creates the row if it is missing (an
+    upsert). Without it, it only updates an existing row: Postgres checks NOT
+    NULL on the row an upsert would insert before it finds the conflict, so a
+    partial upsert fails on chat_type even when the row is already there.
+    Either way, columns not given keep their values.
+    """
+    record = {**values, "updated_at": datetime.now(timezone.utc).isoformat()}
+    table = supabase.table(TELEGRAM_CHATS)
+    if "chat_type" in values:
+        row = {"bot_id": bot_id, "chat_id": str(chat_id), **record}
+        table.upsert(row, on_conflict="bot_id,chat_id").execute()
+    else:
+        table.update(record).eq("bot_id", bot_id).eq("chat_id", str(chat_id)).execute()
+
+
+def get_telegram_chat(bot_id: int, chat_id: str) -> Optional[dict]:
+    """One chat's row, stopped or not, or None if it was never set up."""
+    res = (
+        supabase.table(TELEGRAM_CHATS)
+        .select("*")
+        .eq("bot_id", bot_id)
+        .eq("chat_id", str(chat_id))
+        .limit(1)
+        .execute()
+    )
+    return cast(dict, res.data[0]) if res.data else None
+
+
+def get_telegram_chats(bot_id: int) -> list[dict]:
+    """Chats that still get the daily message, for the 6 PM run."""
+    return cast(
+        list[dict],
+        supabase.table(TELEGRAM_CHATS)
+        .select("*")
+        .eq("bot_id", bot_id)
+        .is_("stopped_at", "null")
+        .execute()
+        .data,
+    )
+
+
+def stop_telegram_chat(bot_id: int, chat_id: str, reason: str) -> int:
+    """Stop the daily message in one chat, keeping its row and place. A chat
+    that is already stopped keeps its first reason and date."""
+    res = (
+        supabase.table(TELEGRAM_CHATS)
+        .update(
+            {
+                "stopped_at": datetime.now(timezone.utc).isoformat(),
+                "stopped_reason": reason,
+            }
+        )
+        .eq("bot_id", bot_id)
+        .eq("chat_id", str(chat_id))
+        .is_("stopped_at", "null")
+        .execute()
+    )
+    return len(res.data or [])
+
+
+def resume_telegram_chat(bot_id: int, chat_id: str, only_reason: Optional[str] = None) -> int:
+    """Start a stopped chat again from where it was. With ``only_reason``, only
+    if it was stopped for that reason (a chat an admin stopped stays stopped
+    when the bot is added back)."""
+    query = (
+        supabase.table(TELEGRAM_CHATS)
+        .update({"stopped_at": None, "stopped_reason": None})
+        .eq("bot_id", bot_id)
+        .eq("chat_id", str(chat_id))
+    )
+    if only_reason is not None:
+        query = query.eq("stopped_reason", only_reason)
+    return len(query.execute().data or [])
+
+
+def move_telegram_chat(bot_id: int, old_chat_id: str, new_chat_id: str) -> int:
+    """Follow a group that Telegram turned into a supergroup, which gives it a
+    new chat id. The row keeps its place and settings under the new id."""
+    res = (
+        supabase.table(TELEGRAM_CHATS)
+        .update({"chat_id": str(new_chat_id), "chat_type": "supergroup"})
+        .eq("bot_id", bot_id)
+        .eq("chat_id", str(old_chat_id))
+        .execute()
+    )
+    return len(res.data or [])
+
+
+def get_all_telegram_chats(bot_id: int) -> list[dict]:
+    """Every chat row for one bot, stopped ones included (site stats, stale check)."""
+    return cast(
+        list[dict],
+        supabase.table(TELEGRAM_CHATS).select("*").eq("bot_id", bot_id).execute().data,
+    )

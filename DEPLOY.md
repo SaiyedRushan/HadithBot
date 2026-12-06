@@ -217,3 +217,30 @@ own aiohttp server under `/api`. Caddy on the VM gives that HTTPS:
 - `.env` on the VM: `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `ACTIVITY_TOKEN_SECRET`
   and `NAME_MATCH_CHANNELS` (see `.env.example`). Without the first three the API
   routes aren't mounted; with `NAME_MATCH_CHANNELS` empty no card is posted.
+
+## The Telegram bot
+
+The Telegram bot runs as a second container from the same image
+(`hadithbot-telegram` in `docker-compose.yml`). It uses long polling, so like
+the Discord bot it needs no open port. It sits behind a Compose profile, so a
+deploy leaves it off until the VM is set up for it.
+
+The production bot is @TheDailyHadithBot (id 9261458730, set as
+`TELEGRAM_PRODUCTION_BOT_ID` in `utils.py`). The dev bot for local testing is
+@HadithBotDev_bot. Both were made in @BotFather on the maintainer's own
+Telegram account; neither shows who owns it.
+
+1. Apply `sql/2026-12-06-telegram.sql` to the database. Done on 2026-12-06.
+2. Add to `.env` on the VM. Done on 2026-12-06 (the old file is kept as `.env.bak-2026-12-06`).
+
+   ```
+   TELEGRAM_TOKEN=<@TheDailyHadithBot's token: @BotFather, /mybots, TheDailyHadithBot, API Token>
+   TELEGRAM_OWNER_ID=<your Telegram user id>
+   COMPOSE_PROFILES=telegram
+   ```
+
+3. `docker compose up -d --build`. From then on the CI deploy starts both.
+4. Check it with `make health-telegram` and `make logs-telegram`.
+
+Turning it off again: remove `COMPOSE_PROFILES=telegram` from `.env` and run
+`docker compose stop hadithbot-telegram`.

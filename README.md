@@ -18,6 +18,8 @@ A Discord bot that sends daily Islamic hadiths and the 99 beautiful names of All
 - **Database Layer** (`db.py`): Supabase integration for data storage and retrieval
 - **Utilities** (`utils.py`): Data models and message formatting functions
 - **Web Server** (`server.py`): runs the bot plus a small health check server on port 8080
+- **Telegram Bot** (`telegram_bot.py`): the same daily message in Telegram groups and channels, run by `telegram_server.py` in its own container (see [HadithBot on Telegram](#hadithbot-on-telegram))
+- **Daily batch** (`daily.py`): picks each day's names and hadiths for a channel or chat. Both bots go through it, so they pick the same way.
 - **Data Files**: Local JSON files containing the 99 names of Allah
 
 ## Project Files
@@ -26,6 +28,11 @@ A Discord bot that sends daily Islamic hadiths and the 99 beautiful names of All
 - `server.py` - Production entry point: the bot plus a health check on port 8080
 - `db.py` - Database operations and Supabase integration
 - `utils.py` - Data models and utility functions
+- `daily.py` - Today's names and hadiths for one channel or chat, shared by both bots
+- `telegram_bot.py` - The Telegram bot: commands, settings buttons, reports and the 6 PM job
+- `telegram_format.py` - Everything the Telegram bot says, as HTML and buttons (no database, easy to test)
+- `telegram_server.py` - Production entry point for the Telegram bot, with a health check on port 8081
+- `telegram_api.py` - Sends a Telegram message from the Discord bot (replies to Telegram reports)
 - `test_setup.py` - Setup verification script
 - `update_site.py` - Regenerates the site's usage counts and community wall (`make site`)
 - `update_books_page.py` - Regenerates `docs/books.html`, the book/chapter id reference (`make books`)
@@ -42,6 +49,38 @@ A Discord bot that sends daily Islamic hadiths and the 99 beautiful names of All
 - `Procfile` - Heroku deployment configuration
 - `data/99names.json` - The 99 beautiful names of Allah
 - `docs/data/communities.json` - Communities listed on the website, opt-in only
+
+## HadithBot on Telegram
+
+The Telegram bot, [@TheDailyHadithBot](https://t.me/TheDailyHadithBot), posts
+the same daily message as the Discord bot, at the same time (6:00 PM Toronto),
+to Telegram groups and channels.
+
+- **Adding it:** add the bot to a group, or make it an admin of a channel with
+  permission to post messages. It says hello with a **Start daily messages**
+  button. An admin taps it.
+- **Settings:** after Start (or `/setup`), the bot posts the settings with
+  buttons for hadiths a day, names a day, the Quran verse, weak hadiths and Stop.
+  Only admins can press them.
+- **Commands:** `/setup`, `/stop` and `/startfrom <book> <chapter> [hadith]` for
+  admins; `/hadith`, `/name` and `/help` for everyone. `/sendnow` sends today's
+  message straight away, and only works for `TELEGRAM_OWNER_ID`.
+- **A day's post** is 3 to 5 messages and only the first one makes a sound in
+  members' phones.
+- **Report a mistake** under a hadith opens a private chat with the bot, which
+  asks what's wrong and saves it to `hadith_flags` with `platform = 'telegram'`.
+  The report is posted to `DISCORD_ALERT_WEBHOOK`, shows up in
+  `/bismillah flags`, and `/bismillah flag-reply` answers it in that private chat.
+
+Chats are stored in `telegram_chat_state` (`sql/2026-12-06-telegram.sql`), keyed
+by the bot's id as well as the chat's, because the dev bot and the production
+bot share the database. Each bot only reads its own rows.
+
+To run it locally, use a separate test bot (the maintainer's is
+@HadithBotDev_bot, made with @BotFather), put its token in `.env` as
+`TELEGRAM_TOKEN`, and run `make dev-telegram`. Set `TELEGRAM_OWNER_ID` to your
+own Telegram user id to use `/sendnow`, which sends today's message straight
+away (`/sendnow <chat id>` from a private chat for a channel).
 
 ## Prerequisites
 

@@ -139,3 +139,16 @@ def test_report_with_only_old_channels_has_no_missed_header():
     report = format_report([], now=NOW, old=old)
     assert "missed the daily hadith" not in report
     assert "still not delivering" in report
+
+
+def test_telegram_chats_are_checked_like_channels():
+    from check_stale_channels import as_channel_rows
+
+    (row,) = as_channel_rows(
+        [{"chat_id": "-100", "chat_title": "Study circle", "last_sent_at": None, "stopped_at": None}]
+    )
+    assert (row["channel_id"], row["channel_name"], row["guild_name"]) == (
+        "-100",
+        "Study circle",
+        "Telegram",
+    )

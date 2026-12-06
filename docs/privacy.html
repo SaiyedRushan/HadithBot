@@ -450,24 +450,26 @@
         <div class="doc-head">
           <span class="kicker">Privacy</span>
           <h1>Privacy Policy</h1>
-          <p class="updated">Last updated: 6 August 2026</p>
+          <p class="updated">Last updated: 6 December 2026</p>
         </div>
 
         <div class="summary">
           <h2>The short version</h2>
           <p>
             HadithBot has no accounts and no tracking. It stores one row per
-            channel you set it up in — the channel and server it posts to, and
-            which hadith it left off at — and nothing else. It cannot read your
-            messages, and it does not know who any of your members are. Run
-            <span class="inline-code">/bismillah stop</span> and that row is
-            deleted.
+            channel you set it up in: the channel and server it posts to, your
+            settings, and which hadith it left off at. It cannot read your
+            messages. The only time it keeps a member's user ID is when that
+            person plays the daily game or reports a mistake in a hadith
+            (<a href="#people">details below</a>). To have any of it deleted,
+            open an issue on GitHub (<a href="#deleting">section 5</a>).
           </p>
         </div>
 
         <h2>1. Who this covers</h2>
         <p>
-          This policy applies to the HadithBot Discord application and to this
+          This policy applies to the HadithBot Discord application, the HadithBot
+          Telegram bot (<a href="#telegram">section 7</a>) and this
           website. HadithBot is a free, open-source hobby project run by an
           individual, not a company. You can read every line of the code that
           handles your data at
@@ -482,8 +484,7 @@
         <h2>2. What the bot stores</h2>
         <p>
           When someone runs <span class="inline-code">/bismillah setup</span> in
-          a channel, one row is saved for that channel. That is the entirety of
-          what HadithBot keeps:
+          a channel, one row is saved for that channel:
         </p>
         <div class="table-scroll">
           <table>
@@ -504,7 +505,7 @@
               <tr>
                 <td>Channel name</td>
                 <td>
-                  Readability only — so rows can be told apart when maintaining
+                  Readability only, so rows can be told apart when maintaining
                   the database. Refreshed if you rename the channel.
                 </td>
               </tr>
@@ -514,7 +515,7 @@
                   Readability, and so <span class="inline-code">/bismillah status</span>
                   can list only the channels belonging to your server. Your
                   server's name is never published anywhere unless an admin asks
-                  for it to be — see <a href="#site">section 6</a>.
+                  for it to be (see <a href="#site">section 6</a>).
                 </td>
               </tr>
               <tr>
@@ -522,8 +523,8 @@
                 <td>
                   A single number: how many people are in your server, as
                   Discord reports it. It is added up across servers to show a
-                  total on the home page. No member is named, identified, or
-                  stored — the bot cannot see who they are.
+                  total on the home page. It does not tell the bot who any of
+                  your members are.
                 </td>
               </tr>
               <tr>
@@ -536,21 +537,60 @@
               <tr>
                 <td>Your settings</td>
                 <td>
-                  How many hadiths and names to send per day, and whether the
-                  channel is currently active.
+                  How many hadiths and names to send a day, whether the verse of
+                  the Quran, the daily game and weak hadiths are included, and
+                  whether the daily messages are on or off here.
                 </td>
               </tr>
               <tr>
                 <td>Timestamps</td>
-                <td>When the row was created and last updated.</td>
+                <td>
+                  When the row was created, last changed, and last posted to,
+                  and when the server's owner was last told about a missing
+                  permission (so they hear about it at most once a week).
+                </td>
               </tr>
             </tbody>
           </table>
         </div>
         <p>
-          None of this is personal data about a member of your server. It
-          describes a channel, not a person.
+          That row describes a channel, not a person.
         </p>
+
+        <h3 id="people">What it keeps about a person</h3>
+        <p>
+          Two features save something about a member, and only when that member
+          uses them:
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>What is saved, and why</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>You play the daily game</td>
+                <td>
+                  Your Discord user ID, your display name, your score, your
+                  guesses and how long you took. That's so the channel's
+                  scoreboard can show who played, and so each person gets one
+                  try a day.
+                </td>
+              </tr>
+              <tr>
+                <td>You press Report under a hadith</td>
+                <td>
+                  Your Discord user ID, the note you type, which hadith it was,
+                  and which server and channel you were in. That's so the report
+                  can be checked and you can be sent the answer.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
 
         <h2>3. What the bot does not do</h2>
         <ul>
@@ -568,11 +608,14 @@
           <li>
             <b>It does not record who ran a command.</b> Slash command replies go
             back to the person who asked, and the interaction is then discarded.
-            No user ID is written down.
+            The only user IDs it keeps are the ones listed
+            <a href="#people">above</a>, from the daily game and reports.
           </li>
           <li>
-            <b>It does not read or send DMs</b>, and it stores nothing about
-            direct messages.
+            <b>It does not read DMs.</b> It sends one in two cases: to a
+            server's owner when a missing permission stops the daily message,
+            and to someone who reported a mistake, with the answer. Nothing
+            about those messages is stored.
           </li>
           <li>
             <b>There is no analytics, profiling, or advertising</b>, and nothing
@@ -597,26 +640,25 @@
           used for any other purpose.
         </p>
 
-        <h2>5. Deleting your data</h2>
+        <h2 id="deleting">5. Stopping the bot and deleting your data</h2>
         <p>
           Run <span class="inline-code">/bismillah stop</span> in a channel and
-          that channel's row is deleted from the database immediately — not
-          flagged, not archived. Deleted.
+          the daily messages there stop. Removing the bot from your server does
+          the same for every channel in it. In both cases the channel's row is
+          kept and marked as stopped, so if you set the bot up again it carries
+          on from the hadith it left off at instead of starting over.
         </p>
         <p>
-          One thing worth knowing: removing the bot from your server does
-          <b>not</b> by itself delete those rows, because Discord stops telling
-          the bot anything about a server the moment it's kicked. If you want a
-          clean exit, run <span class="inline-code">/bismillah stop</span> in
-          each set-up channel before removing the bot. If you've already removed
-          it and want the rows gone, open an issue on
+          To have the rows deleted for good, open an issue on
           <a
             href="https://github.com/SaiyedRushan/HadithBot/issues"
             target="_blank"
             rel="noopener"
             >GitHub</a
           >
-          with your server ID and they will be deleted.
+          with your server ID and they will be deleted. The same goes for your
+          own game scores or a report you made: open an issue with your Discord
+          user ID.
         </p>
 
         <h2 id="site">6. This website</h2>
@@ -624,26 +666,27 @@
           This site is a handful of static pages. It sets no cookies, loads no
           third-party scripts, and runs no analytics. The one thing it saves is
           your light/dark preference, kept in your own browser's local storage
-          under <span class="inline-code">hb-theme</span> — it never leaves your
+          under <span class="inline-code">hb-theme</span>. It never leaves your
           device and is never sent anywhere.
         </p>
         <p>
-          The home page shows how many servers and channels the bot posts in,
-          and how many people are in those servers altogether. Those are plain
+          The home page shows how many Discord servers and channels and Telegram
+          groups and channels the bot posts in, and how many people are in them
+          altogether. Those are plain
           counts, worked out in advance and written into the page; they
           identify no server and describe no person.
         </p>
         <p>
           It also shows a short list of communities using the bot, by name. That
           list is <b>opt-in only</b>. A server appears there when one of its
-          admins asks for it —
-          <a
+          admins asks for it
+          (<a
             href="https://github.com/SaiyedRushan/HadithBot/issues/new?template=add-community.yml"
             target="_blank"
             rel="noopener"
             >through this form</a
-          >
-          — and never merely because the bot is installed. Ask and it comes
+          >),
+          and never merely because the bot is installed. Ask and it comes
           straight back off.
         </p>
         <p>
@@ -655,14 +698,89 @@
           own privacy policies, which are outside this project's control.
         </p>
 
-        <h2>7. Children</h2>
+        <h2 id="telegram">7. HadithBot on Telegram</h2>
+        <p>
+          HadithBot also runs as a Telegram bot. When an admin of a Telegram
+          group or channel taps Start or types
+          <span class="inline-code">/setup</span>, one row is saved for that
+          group or channel:
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>What</th>
+                <th>Why it's needed</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Chat ID</td>
+                <td>To know where to post the daily message.</td>
+              </tr>
+              <tr>
+                <td>Group or channel name, and its public @username if it has one</td>
+                <td>
+                  So rows can be told apart when maintaining the database.
+                  Refreshed whenever the bot is set up again.
+                </td>
+              </tr>
+              <tr>
+                <td>Member count</td>
+                <td>
+                  A single number, as Telegram reports it, added into the total
+                  on the home page. No member is named or stored.
+                </td>
+              </tr>
+              <tr>
+                <td>Reading position and settings</td>
+                <td>
+                  Which hadith and name come next, how many of each a day, and
+                  whether the verse of the Quran and weak hadiths are included.
+                </td>
+              </tr>
+              <tr>
+                <td>Timestamps</td>
+                <td>When the row was created, last changed, and last posted to.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The bot runs in Telegram's privacy mode, so Telegram only sends it
+          commands meant for it. It does not receive the other messages in your
+          group, and it does not know who your members are.
+        </p>
+        <p>
+          If someone taps <b>Report a mistake</b> under a hadith, a private chat
+          with the bot opens and asks what looks wrong. The bot saves their
+          Telegram user ID, the note they type, which hadith it was and which
+          group or channel it came from. That's so the report can be checked and
+          they can get a reply in the same private chat. Nothing else from that
+          chat is kept.
+        </p>
+        <p>
+          <span class="inline-code">/stop</span>, or removing the bot, turns the
+          daily messages off. The row is kept, so the group carries on from the
+          same place if it turns them back on. To have it deleted, open an issue
+          on
+          <a
+            href="https://github.com/SaiyedRushan/HadithBot/issues"
+            target="_blank"
+            rel="noopener"
+            >GitHub</a
+          >
+          with the group or channel's name.
+        </p>
+
+        <h2>8. Children</h2>
         <p>
           HadithBot is not directed at children. Discord's own Terms of Service
           require users to be at least 13, or older where local law sets a higher
           minimum age.
         </p>
 
-        <h2>8. Changes to this policy</h2>
+        <h2>9. Changes to this policy</h2>
         <p>
           If this policy changes, the date at the top of the page changes with
           it, and the edit will be visible in the project's public commit
@@ -670,7 +788,7 @@
           policy applies.
         </p>
 
-        <h2>9. Contact</h2>
+        <h2>10. Contact</h2>
         <p>
           Questions about privacy, or a request to delete data, go to
           <a
@@ -678,7 +796,7 @@
             target="_blank"
             rel="noopener"
             >the GitHub issue tracker</a
-          >. Please don't include anything sensitive in an issue — it's public.
+          >. Please don't include anything sensitive in an issue, because it's public.
         </p>
       </div>
     </main>

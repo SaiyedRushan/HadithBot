@@ -1,8 +1,8 @@
 # HadithBot
 
-> HadithBot is a free, open source Discord bot. Every day at 6:00 PM Toronto time it posts a verse of the Quran, a hadith with its grade, and one of the 99 names of Allah to the channels you choose. You set it up with one command: /bismillah setup.
+> HadithBot is a free, open source bot for Discord and Telegram. Every day at 6:00 PM Toronto time it posts a verse of the Quran, a hadith with its grade, and one of the 99 names of Allah to the channels you choose. You set it up with one command: /bismillah setup.
 
-It runs on Discord only, and it is made for MSAs (Muslim student associations), halaqa groups and servers shared by friends. It costs nothing, has no accounts and no tracking, and every line of its code is on GitHub. On Discord the bot is called Akh (it was called HadithBot before), and that is the name you see in your server and on top.gg.
+It runs on Discord and Telegram, and it is made for MSAs (Muslim student associations), halaqa groups and servers shared by friends. It costs nothing, has no accounts and no tracking, and every line of its code is on GitHub. On Discord the bot is called Akh (it was called HadithBot before), and that is the name you see in your server and on top.gg.
 
 ## What each daily message contains
 
@@ -40,7 +40,7 @@ All commands are under /bismillah. The first four need the Manage Channels permi
 - `/bismillah setup`: turn on daily messages in a channel and choose its settings
 - `/bismillah status`: show which channels are set up and where each one is up to
 - `/bismillah diagnose`: check every channel and say what is stopping it from posting (add `send_test:True` to try a real message)
-- `/bismillah stop`: stop daily messages in a channel and delete its stored settings
+- `/bismillah stop`: stop daily messages in a channel (it keeps its place, so setup later carries on from there)
 - `/bismillah random`: post a random hadith now
 - `/bismillah specific`: post a hadith by book, chapter and number
 - `/bismillah random_name`: post a random name of Allah
@@ -48,6 +48,24 @@ All commands are under /bismillah. The first four need the Manage Channels permi
 - `/bismillah specific_names`: post three names of Allah, starting from a number
 - `/bismillah books`: list the collections and their ids
 - `/bismillah chapters`: list the chapters inside a collection
+
+## On Telegram
+
+The Telegram bot is @TheDailyHadithBot (https://t.me/TheDailyHadithBot). It posts the same verse, names and hadiths at the same time, 6:00 PM Toronto time, in Telegram groups and channels.
+
+1. Add it to a group: https://t.me/TheDailyHadithBot?startgroup=true, or to a channel as an admin that can post messages: https://t.me/TheDailyHadithBot?startchannel&admin=post_messages
+2. It sends a message with a Start daily messages button. An admin taps it, and a settings message follows with buttons for how many hadiths and names a day (1 to 3), the verse of the Quran on or off, and whether to leave out weak hadiths.
+
+Only the first message of each day makes a sound; the rest arrive silently. Under each hadith are buttons to open it on Sunnah.com, ask ChatGPT about it, or report a mistake in a private chat with the bot. The daily game is Discord only.
+
+Telegram commands:
+
+- `/setup`: start daily messages, or change how many you get (admins)
+- `/stop`: stop daily messages (admins)
+- `/startfrom 1 3`: start from book 1, chapter 3 (admins; the numbers are on https://hadithbot.app/books)
+- `/hadith`: post a random hadith
+- `/name`: post a random name of Allah
+- `/help`: what the bot does and how to use it
 
 ## The 19 hadith collections
 
@@ -57,7 +75,7 @@ A new channel starts at the beginning of Sahih al-Bukhari unless you give it a s
 
 ## Privacy
 
-HadithBot stores one row for each channel you set it up in: the channel and server it posts to, the server's member count, its settings and where it is up to. It runs without Discord's Message Content and Server Members intents, so it cannot read your messages and has no list of your members. `/bismillah stop` deletes the channel's row.
+HadithBot stores one row for each channel you set it up in: the channel and server it posts to, the server's member count, its settings and where it is up to. It runs without Discord's Message Content and Server Members intents, so it cannot read your messages and has no list of your members. `/bismillah stop` turns the daily messages off and keeps the row, so the channel carries on from the same place if it is set up again. It keeps a member's Discord user ID only when they play the daily game or report a mistake in a hadith. To have anything deleted, open an issue on GitHub.
 
 ## Pages
 

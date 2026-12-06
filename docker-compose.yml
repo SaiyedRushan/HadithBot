@@ -29,3 +29,36 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+
+  # The Telegram bot (telegram_bot.py, run by telegram_server.py), from the same
+  # image. Its own container, so a crash or a bad token on one side can't stop
+  # the other. It uses long polling, so it publishes no ports; 8081 is only for
+  # the healthcheck below.
+  #
+  # Behind a profile so a deploy doesn't start it before it has a token. It
+  # runs once the VM's .env has TELEGRAM_TOKEN and COMPOSE_PROFILES=telegram.
+  hadithbot-telegram:
+    build: .
+    command: ["python", "telegram_server.py"]
+    profiles: ["telegram"]
+    environment:
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_KEY=${SUPABASE_KEY}
+      - PYTHONUNBUFFERED=1
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data:ro
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8081/health',timeout=5).getcode()==200 else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

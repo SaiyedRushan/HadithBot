@@ -10,8 +10,8 @@ import random
 import logging
 from typing import List, Optional
 from zoneinfo import ZoneInfo
+from daily import get_names, plan_day
 from db import (
-    find_valid_hadith_position,
     get_all_channels,
     get_books,
     get_chapters,
@@ -20,7 +20,6 @@ from db import (
     get_hadith_in_same_chapter_and_book,
     get_flags_for_hadith,
     get_known_guild_ids,
-    get_next_hadiths,
     get_open_flags,
     get_random_hadith,
     mark_guild_present,
@@ -42,6 +41,8 @@ import db
 import name_match
 from quran import Ayah, DailyAyah, ayah_on, format_ayah_messages, greeting
 from command_sync import sync_commands
+from telegram_api import send_telegram_message
+from telegram_format import flag_reply_text
 from game_api import card_message, edit_card, name_match_on
 from utils import (
     CHANNEL_DELETED,
@@ -185,16 +186,10 @@ class HadithBot(commands.Bot):
             # doesn't stop the broadcast to the remaining channels.
             channel = None
             try:
-                last_hadith_no = channel_row["last_hadith_no"]
-                last_name_no = channel_row["last_name_no"]
-                last_book_no = channel_row["last_book_id"]
-                last_chapter_no = channel_row["last_chapter_id"]
                 # Per-channel daily counts, held to the cap (3, unless the
                 # channel was given more on request) even for rows saved back
                 # when up to 10 was allowed.
                 cap = channel_max(channel_id, custom_limits)
-                hadiths_per_day = daily_count(channel_row.get("hadiths_per_day"), cap)
-                names_per_day = daily_count(channel_row.get("names_per_day"), cap)
 
                 channel = self.get_channel(int(channel_id))
                 if not channel:
@@ -218,17 +213,10 @@ class HadithBot(commands.Bot):
                         )
                     continue
 
-                # The book/chapter we resumed from (before position resolution).
-                # Used to detect when today's batch moves into a new book/chapter
-                # -- including a day-boundary roll-over -- so we can announce it.
-                prev_book_no = last_book_no
-                prev_chapter_no = last_chapter_no
-
-                last_hadith_no, last_book_no, last_chapter_no = (
-                    find_valid_hadith_position(
-                        last_hadith_no, last_book_no, last_chapter_no
-                    )
-                )
+                # Today's names and hadiths, and where tomorrow starts. The
+                # Telegram bot picks through the same function (daily.py), so
+                # the two can't drift apart.
+                plan = plan_day(channel_row, self.names, cap)
 
                 # Fetched before the greeting, which only mentions the verse
                 # when there is one to send.
@@ -249,60 +237,32 @@ class HadithBot(commands.Bot):
                             f"Failed to post verse {ayah.key} in {channel_id}",
                             exc_info=True,
                         )
-                # get name and send message
-                names = self.get_names(last_name_no, names_per_day)
-                current_name_index = self.get_next_index(
-                    last_name_no, len(self.names), names_per_day
-                )
                 await self.send_formatted_name(
-                    channel, names, after_verse=ayah is not None
+                    channel, plan.names, after_verse=ayah is not None
                 )
 
-                # get today's batch starting at the current position; this crosses
-                # chapter/book boundaries so the full daily count is sent even when
-                # the current chapter has fewer hadiths left than hadiths_per_day
-                hadith = get_next_hadiths(
-                    last_hadith_no,
-                    last_book_no,
-                    last_chapter_no,
-                    hadiths_per_day,
-                    skip_weak=bool(channel_row.get("skip_weak_hadiths")),
-                )
-
-                if hadith:
-                    for h in hadith:
-                        # Announce whenever a hadith opens a book/chapter different
-                        # from the previous one sent (a new book implies a new
-                        # chapter, so only send one banner). A banner carries the
-                        # divider itself, so the line sits above it and not
-                        # between it and the hadith it introduces.
-                        announced = True
-                        if h["book_id"] != prev_book_no:
-                            await self.send_new_book_message(channel, h)
-                        elif h["chapter_id"] != prev_chapter_no:
-                            await self.send_new_chapter_message(channel, h)
-                        else:
-                            announced = False
-                        prev_book_no = h["book_id"]
-                        prev_chapter_no = h["chapter_id"]
-
+                if plan.next_position is not None:
+                    for item in plan.items:
+                        # A banner carries the divider itself, so the line sits
+                        # above it and not between it and the hadith it
+                        # introduces.
+                        if item.banner == "book":
+                            await self.send_new_book_message(channel, item.hadith)
+                        elif item.banner == "chapter":
+                            await self.send_new_chapter_message(channel, item.hadith)
                         await self.send_formatted_hadith(
-                            channel, h, divider=not announced
+                            channel, item.hadith, divider=item.banner is None
                         )
 
                     # The last hadith sent may be in a later chapter/book than we
-                    # started; advance the saved position past it so tomorrow
-                    # continues from the right spot.
-                    last = hadith[-1]
-                    last_book_no = last["book_id"]
-                    last_chapter_no = last["chapter_id"]
-                    next_hadith_no = last["id_in_book"] + 1
-
+                    # started; save the position past it so tomorrow continues
+                    # from the right spot.
+                    next_hadith_no, last_book_no, last_chapter_no = plan.next_position
                     guild = getattr(channel, "guild", None)
                     save_channel_state(
                         channel_id,
                         next_hadith_no,
-                        current_name_index,
+                        plan.next_name_no,
                         last_book_no,
                         last_chapter_no,
                         channel_name=getattr(channel, "name", None),
@@ -314,22 +274,24 @@ class HadithBot(commands.Bot):
 
                     delivered += 1
 
-                    if name_match_on(channel_row) and names:
+                    if name_match_on(channel_row) and plan.names:
                         # Its own try: the hadith is already out and saved, so a
                         # failed card must not count as a failed delivery.
                         try:
-                            await self.post_name_match(channel, names, channel_row)
+                            await self.post_name_match(channel, plan.names, channel_row)
                         except Exception:
                             self.logger.error(
                                 f"Failed to post the name match in {channel_id}",
                                 exc_info=True,
                             )
                     self.logger.info(
-                        f"Successfully sent hadith up to book {last_book_no}, chapter {last_chapter_no}, hadith {last['id_in_book']}"
+                        f"Successfully sent hadith up to book {last_book_no}, "
+                        f"chapter {last_chapter_no}, hadith {next_hadith_no - 1}"
                     )
                 else:
+                    hadith_no, book_no, chapter_no = plan.start
                     self.logger.error(
-                        f"No hadith data returned for book {last_book_no}, chapter {last_chapter_no}, hadith {last_hadith_no}"
+                        f"No hadith data returned for book {book_no}, chapter {chapter_no}, hadith {hadith_no}"
                     )
             except discord.Forbidden as e:
                 self.logger.error(
@@ -665,15 +627,8 @@ class HadithBot(commands.Bot):
             set_warned(channel_id, "embed_warned_at", False)
 
     def get_names(self, number: int, count: int = 1) -> Optional[List[Name]]:
-        """Get name by number with validation"""
-        if 1 <= number <= len(self.names):
-            return self.names[number - 1 : number + count - 1]
-        return None
-
-    @staticmethod
-    def get_next_index(current: int, max_value: int, increment: int = 1) -> int:
-        """Get next index with wraparound"""
-        return (current + increment) if (current + increment < max_value) else 1
+        """``count`` names starting at ``number``, or None if it's out of range."""
+        return get_names(self.names, number, count)
 
     async def send_new_book_message(self, channel: discord.TextChannel, hadith: dict):
         """Announce that the daily readings have moved into a new book."""
@@ -1343,10 +1298,20 @@ class HadithCommands(app_commands.Group):
             )
             return
 
-        body = compose_flag_reply(flags[0].get("hadiths") or {}, message)
+        hadith_row = flags[0].get("hadiths") or {}
+        body = compose_flag_reply(hadith_row, message)
+        # Reports made on Telegram are answered in the reporter's private chat
+        # with the Telegram bot, through the Bot API (telegram_api.py).
+        on_telegram = {f["user_id"] for f in flags if f.get("platform") == "telegram"}
         delivered, blocked = [], []
         # One DM per person even if they flagged from several servers.
         for user_id in dict.fromkeys(f["user_id"] for f in flags):
+            if user_id in on_telegram:
+                sent = await send_telegram_message(
+                    user_id, flag_reply_text(hadith_row, message)
+                )
+                (delivered if sent else blocked).append(user_id)
+                continue
             try:
                 user = self.bot.get_user(int(user_id)) or await self.bot.fetch_user(
                     int(user_id)
@@ -1360,9 +1325,12 @@ class HadithCommands(app_commands.Group):
         report = f"Sent to {len(delivered)} of {len(delivered) + len(blocked)} reporter(s)."
         if blocked:
             report += (
-                "\nCouldn't DM "
-                + ", ".join(f"<@{u}>" for u in blocked)
-                + " — they likely have DMs from server members turned off."
+                "\nCouldn't reach "
+                + ", ".join(
+                    f"Telegram user {u}" if u in on_telegram else f"<@{u}>" for u in blocked
+                )
+                + ". On Discord they likely have DMs from server members turned "
+                "off; on Telegram they may have blocked the bot."
             )
         await interaction.followup.send(report, ephemeral=True)
 

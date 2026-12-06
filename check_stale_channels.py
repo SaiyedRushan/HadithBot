@@ -129,6 +129,19 @@ def format_report(stale, now=None, old=()):
     return "\n".join(lines)
 
 
+def as_channel_rows(telegram_rows):
+    """Telegram chat rows in the shape the checks above read, labelled as Telegram."""
+    return [
+        {
+            **row,
+            "channel_id": row["chat_id"],
+            "channel_name": row.get("chat_title"),
+            "guild_name": "Telegram",
+        }
+        for row in telegram_rows
+    ]
+
+
 def post_to_discord(webhook_url, content):
     req = urllib.request.Request(
         webhook_url,
@@ -141,7 +154,8 @@ def post_to_discord(webhook_url, content):
 
 def main():
     load_dotenv()
-    from db import get_all_channels  # noqa: PLC0415 -- see note at the imports
+    from db import get_all_channels, get_all_telegram_chats  # noqa: PLC0415 -- see note at the imports
+    from utils import TELEGRAM_PRODUCTION_BOT_ID
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -153,6 +167,8 @@ def main():
     args = parser.parse_args()
 
     rows = get_all_channels()
+    if TELEGRAM_PRODUCTION_BOT_ID:
+        rows += as_channel_rows(get_all_telegram_chats(TELEGRAM_PRODUCTION_BOT_ID))
     stale = find_stale(rows, stale_hours=args.hours)
     active = sum(1 for r in rows if not r.get("stopped_at"))
     stopped = sum(1 for r in rows if r.get("stopped_at"))

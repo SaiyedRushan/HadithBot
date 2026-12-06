@@ -79,12 +79,15 @@ _CHATGPT = "https://chatgpt.com/?"
 _EXPLAIN_URL_BUDGET = 3700
 
 
-def chatgpt_explain_url(hadith: dict) -> tuple[str, bool]:
+def chatgpt_explain_url(
+    hadith: dict, budget: int = _EXPLAIN_URL_BUDGET
+) -> tuple[str, bool]:
     """A chatgpt.com link with a request to explain this hadith already typed in.
 
-    Returns the URL and whether the hadith text had to be cut short to fit. The
-    book and chapter go in the prompt because ChatGPT can't look the hadith up by
-    number (``id_in_book`` doesn't match published numbering, see sunnah_url).
+    Returns the URL and whether the hadith text had to be cut short to fit
+    ``budget`` characters. The book and chapter go in the prompt because ChatGPT
+    can't look the hadith up by number (``id_in_book`` doesn't match published
+    numbering, see sunnah_url).
     """
     book = (hadith.get("books_metadata") or {}).get("english_title") or ""
     chapter = (hadith.get("chapters") or {}).get("english") or ""
@@ -113,14 +116,14 @@ def chatgpt_explain_url(hadith: dict) -> tuple[str, bool]:
         return _CHATGPT + urlencode({"q": head + text})
 
     url = build(body)
-    if len(url) <= _EXPLAIN_URL_BUDGET:
+    if len(url) <= budget:
         return url, False
     # Too long: drop whole words from the end until it fits.
     words = body.split(" ")
     lo, hi = 0, len(words)
     while lo < hi:
         mid = (lo + hi + 1) // 2
-        if len(build(" ".join(words[:mid]) + " …")) <= _EXPLAIN_URL_BUDGET:
+        if len(build(" ".join(words[:mid]) + " …")) <= budget:
             lo = mid
         else:
             hi = mid - 1
@@ -276,6 +279,7 @@ def compose_flag_alert(
     guild_name: Optional[str],
     open_count: int,
     jump_url: Optional[str] = None,
+    reporter: Optional[str] = None,
 ) -> str:
     """The DM the maintainer gets the moment a reader reports a hadith.
 
@@ -291,7 +295,9 @@ def compose_flag_alert(
     )
 
     lines = [f"🚩 **A hadith was reported** in **{guild_name or 'a DM'}**"]
-    lines.append(f"Reported by <@{reporter_id}>")
+    # A Discord mention unless the caller says who it was some other way (a
+    # Telegram reader has no Discord account to mention).
+    lines.append(f"Reported by {reporter or f'<@{reporter_id}>'}")
     others = open_count - 1
     if others > 0:
         lines.append(
@@ -535,6 +541,11 @@ def resolve_start_position(
 BOT_REMOVED = "bot_removed"
 CHANNEL_DELETED = "channel_deleted"
 STOPPED_BY_ADMIN = "stopped_by_admin"
+
+# The production Telegram bot's id (@TheDailyHadithBot): the number before the
+# colon in its token. The dev bot (@HadithBotDev_bot, 9298857922) shares the
+# database, so the site's numbers and the stale check count only this bot's chats.
+TELEGRAM_PRODUCTION_BOT_ID: Optional[int] = 9261458730
 
 _STOPPED_BECAUSE = {
     BOT_REMOVED: "HadithBot was removed from this server.",
