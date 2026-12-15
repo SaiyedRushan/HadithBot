@@ -81,6 +81,7 @@ HadithBot stores one row for each channel you set it up in: the channel and serv
 
 - [HadithBot home](https://hadithbot.app/): what a daily message looks like, setup, every command and the FAQ
 - [How to send a daily hadith to your Discord server](https://hadithbot.app/send-daily-hadith-discord): step-by-step setup, and what to do when it isn't posting
+- [How to get a daily hadith in your Telegram group or channel](https://hadithbot.app/daily-hadith-telegram): adding @TheDailyHadithBot to a group or channel, its settings and its commands
 - [The 99 Names of Allah](https://hadithbot.app/99-names-of-allah): all 99 names with Arabic, transliteration and meaning, the same list the bot posts
 - [Books and chapters](https://hadithbot.app/books): the 19 collections, every chapter, and the ids for /bismillah setup
 - [Privacy policy](https://hadithbot.app/privacy)

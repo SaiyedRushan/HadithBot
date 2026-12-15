@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>How to Get a Daily Hadith in Your Telegram Group or Channel</title>
+    <meta
+      name="description"
+      content="A free Telegram bot that posts a hadith, a verse of the Quran and one of Allah's 99 names to your group or channel every day at 6:00 PM Toronto time."
+    />
+    <meta name="theme-color" content="#5e4a2a" />
+    <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="144x144" href="img/akh.png" />
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+
+    <!-- Social / link previews -->
+    <link rel="canonical" href="https://hadithbot.app/daily-hadith-telegram" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="HadithBot" />
+    <meta property="og:url" content="https://hadithbot.app/daily-hadith-telegram" />
+    <meta property="og:title" content="How to Get a Daily Hadith in Your Telegram Group or Channel" />
+    <meta property="og:description" content="A free Telegram bot that posts a hadith, a verse of the Quran and one of Allah's 99 names to your group or channel every day at 6:00 PM Toronto time." />
+    <meta property="og:image" content="https://hadithbot.app/img/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://hadithbot.app/img/og-image.png" />
+    <script>
+      // Apply theme before paint (no flash): stored choice, else system preference.
+      (function () {
+        try {
+          var t =
+            localStorage.getItem("hb-theme") ||
+            (matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
+    <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
+    <style>
+      /* Same tokens as index.html — kept in sync by hand; these pages are
+         deliberately small enough not to need the full landing-page stylesheet. */
+      :root {
+        --brand: #5e4a2a;
+        --brand-deep: #232419;
+        --brand-soft: #7d6440;
+        --accent: #c8883a;
+        --accent-soft: #ddbb74;
+        --cream: #f5f1e1;
+        --cream-card: #fffdf6;
+        --ink: #26231a;
+        --ink-soft: #6b6450;
+        --line: #e4dcc4;
+        --radius: 16px;
+        --shadow: 0 1px 2px rgba(94, 74, 42, 0.04),
+          0 12px 32px -12px rgba(94, 74, 42, 0.18);
+        /* the header's lift shadow; falls back to black in dark mode */
+        --shade: 94, 74, 42;
+        --maxw: 760px;
+        --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+          "Times New Roman", serif;
+        --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: var(--sans);
+        color: var(--ink);
+        background: var(--cream);
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+        overflow-wrap: break-word;
+        -webkit-tap-highlight-color: rgba(94, 74, 42, 0.12);
+      }
+      a {
+        color: var(--brand);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--serif);
+        line-height: 1.2;
+        color: var(--ink);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .wrap {
+        max-width: var(--maxw);
+        margin: 0 auto;
+        padding: 0 24px;
+      }
+      .arabic {
+        font-family: var(--serif);
+        direction: rtl;
+      }
+
+      /* ---------- header ---------- */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        background: rgba(245, 241, 225, 0.85);
+        backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line);
+        transition: box-shadow 0.3s ease;
+      }
+      header.scrolled {
+        box-shadow: 0 10px 30px -20px rgba(var(--shade), 0.55);
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 68px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        margin-right: auto;
+        gap: 11px;
+        font-family: var(--serif);
+        font-size: 1.28rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .brand:hover {
+        text-decoration: none;
+      }
+      .mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: linear-gradient(140deg, var(--brand), var(--brand-deep));
+        color: var(--accent-soft);
+        display: grid;
+        place-items: center;
+        font-size: 18px;
+        /* clips the painting to the rounded corners; the inset ring sits on top */
+        overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(221, 187, 116, 0.35);
+        flex: none;
+        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .brand:hover .mark {
+        transform: rotate(-12deg) scale(1.06);
+      }
+      .mark img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .brand .name {
+        white-space: nowrap;
+      }
+      .nav a.lnk {
+        color: var(--ink-soft);
+        font-weight: 500;
+        font-size: 0.95rem;
+        transition: color 0.2s ease, transform 0.2s ease;
+      }
+      .nav a.lnk:hover {
+        transform: translateX(-3px);
+      }
+      .nav a.lnk:hover {
+        color: var(--brand);
+        text-decoration: none;
+      }
+      .theme-toggle {
+        background: transparent;
+        border: 1px solid var(--line);
+        color: var(--ink);
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        cursor: pointer;
+        font-size: 1rem;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+        transition: border-color 0.15s ease, background 0.15s ease;
+        flex: none;
+      }
+      .theme-toggle:hover {
+        border-color: var(--brand);
+        background: rgba(94, 74, 42, 0.06);
+      }
+      .theme-toggle .icon {
+        display: block;
+        transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .theme-toggle:hover .icon {
+        transform: rotate(-20deg) scale(1.1);
+      }
+      .theme-toggle.spin .icon {
+        animation: turn 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes turn {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ---------- document ---------- */
+      main {
+        padding: 56px 0 72px;
+      }
+      /* the top of the page settles in on load, a line at a time */
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .doc-head > *,
+      .summary {
+        animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+      }
+      .doc-head > *:nth-child(1) {
+        animation-delay: 0.05s;
+      }
+      .doc-head > *:nth-child(2) {
+        animation-delay: 0.13s;
+      }
+      .doc-head > *:nth-child(3) {
+        animation-delay: 0.21s;
+      }
+      .summary {
+        animation-delay: 0.29s;
+      }
+      .doc-head {
+        margin-bottom: 40px;
+      }
+      .doc-head h1 {
+        font-size: clamp(2rem, 5vw, 2.7rem);
+        margin: 10px 0 12px;
+      }
+      .kicker {
+        display: inline-block;
+        font-size: 0.78rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        font-weight: 700;
+        color: var(--brand);
+      }
+      .updated {
+        color: var(--ink-soft);
+        font-size: 0.92rem;
+        margin: 0;
+      }
+      .summary {
+        background: var(--cream-card);
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--accent);
+        border-radius: var(--radius);
+        padding: 22px 24px;
+        margin: 0 0 44px;
+        box-shadow: var(--shadow);
+      }
+      .summary h2 {
+        font-size: 1.12rem;
+        margin: 0 0 8px;
+      }
+      .summary p:last-child {
+        margin-bottom: 0;
+      }
+      h2 {
+        font-size: 1.4rem;
+        margin: 44px 0 12px;
+      }
+      h3 {
+        font-size: 1.08rem;
+        margin: 28px 0 8px;
+      }
+      p {
+        margin: 0 0 16px;
+      }
+      ul {
+        margin: 0 0 16px;
+        padding-left: 22px;
+      }
+      li {
+        margin-bottom: 8px;
+      }
+      .inline-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.9em;
+        background: rgba(94, 74, 42, 0.07);
+        color: var(--brand);
+        padding: 2px 7px;
+        border-radius: 6px;
+      }
+      .table-scroll {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--cream-card);
+        margin-bottom: 20px;
+        -webkit-overflow-scrolling: touch;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        min-width: 480px;
+        font-size: 0.95rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        font-weight: 600;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      tbody tr:last-child td {
+        border-bottom: none;
+      }
+      td:first-child {
+        white-space: nowrap;
+        font-weight: 500;
+      }
+
+      /* ---------- footer ---------- */
+      footer {
+        border-top: 1px solid var(--line);
+        padding: 36px 0;
+        color: var(--ink-soft);
+        font-size: 0.92rem;
+      }
+      .foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      .foot-links {
+        display: flex;
+        gap: 22px;
+        flex-wrap: wrap;
+      }
+
+      @media (max-width: 700px) {
+        .wrap {
+          padding-left: 18px;
+          padding-right: 18px;
+        }
+        .nav {
+          height: 60px;
+        }
+        main {
+          padding: 40px 0 56px;
+        }
+        .foot {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+      @media (max-width: 480px) {
+        .brand .name {
+          display: none;
+        }
+        .foot-links {
+          gap: 16px;
+        }
+      }
+
+      /* ---------- dark mode ---------- */
+      :root[data-theme="dark"] {
+        --brand: #d2a869;
+        --brand-deep: #232419;
+        --brand-soft: #e3c08a;
+        --accent: #ddbb74;
+        --accent-soft: #f0dcae;
+        --cream: #14140e;
+        --cream-card: #1e1f16;
+        --ink: #ece7d3;
+        --ink-soft: #aaa591;
+        --line: #33362a;
+        --shadow: 0 1px 2px rgba(0, 0, 0, 0.4),
+          0 16px 40px -16px rgba(0, 0, 0, 0.7);
+        --shade: 0, 0, 0;
+      }
+      :root[data-theme="dark"] header {
+        background: rgba(20, 20, 14, 0.85);
+      }
+      :root[data-theme="dark"] .inline-code {
+        color: var(--brand-soft);
+        background: rgba(210, 168, 105, 0.14);
+      }
+      :root[data-theme="dark"] .theme-toggle:hover {
+        background: rgba(210, 168, 105, 0.1);
+      }
+
+      /* ---------- reduced motion ---------- */
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap nav">
+        <a href="index.html" class="brand">
+          <span class="mark"><img src="img/akh.png" alt="" width="34" height="34" /></span>
+          <span class="name">HadithBot</span>
+        </a>
+        <a class="lnk" href="index.html">← Back to site</a>
+        <button
+          class="theme-toggle"
+          id="themeToggle"
+          type="button"
+          aria-label="Toggle dark mode"
+          title="Toggle light / dark"
+        >
+          <span class="icon">🌙</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <div class="wrap">
+        <div class="doc-head">
+          <span class="kicker">Guide</span>
+          <h1>How to get a daily hadith in your Telegram group or channel</h1>
+          <p class="updated">
+            About a minute to set up. Free, and no account to create.
+          </p>
+        </div>
+
+        <div class="summary">
+          <h2>The short version</h2>
+          <p>
+            <b>@TheDailyHadithBot</b> is HadithBot's free bot for Telegram. Add
+            it to a group or a channel, and an admin taps
+            <b>Start daily messages</b>. From then on, every day at 6:00 PM
+            Toronto time, it posts a verse of the Quran, one of Allah's 99 names
+            and a hadith with its grade. It works through the hadith books in
+            order, starting with Sahih al-Bukhari, and picks up where it left off
+            each day rather than repeating or posting at random.
+          </p>
+          <p style="margin-bottom: 0">
+            <a class="btn btn-primary" href="https://t.me/TheDailyHadithBot?startgroup=true"
+              >Add it to a Telegram group</a
+            >
+            &nbsp;<a href="https://t.me/TheDailyHadithBot?startchannel&amp;admin=post_messages"
+              >Add it to a Telegram channel</a
+            >
+          </p>
+        </div>
+
+        <h2>What does each daily message contain?</h2>
+        <p>
+          Three things, in this order. Only the first one makes a sound; the
+          rest arrive silently, so your members get one notification a day.
+        </p>
+        <ul>
+          <li>
+            <b>A verse of the Quran</b> in Arabic and English, with buttons to
+            read its tafsir, listen to it, and ask ChatGPT about it.
+          </li>
+          <li>
+            <b>One of Allah's 99 names</b> in Arabic, with its transliteration,
+            its meaning, and a line on when to call upon it in your dua. The full
+            list is on the <a href="99-names-of-allah.html">99 names page</a>.
+          </li>
+          <li>
+            <b>A hadith</b> with its book, chapter and grade, and buttons to open
+            it on Sunnah.com, ask ChatGPT about it, or report a mistake in it.
+          </li>
+        </ul>
+        <p>
+          When the bot reaches a new book or chapter, it says so above the
+          hadith that opens it.
+        </p>
+
+        <h2>How do I add it to a Telegram group?</h2>
+        <ol>
+          <li>
+            Open
+            <a href="https://t.me/TheDailyHadithBot?startgroup=true">this link</a>
+            on the phone or computer where you use Telegram, and pick your group.
+          </li>
+          <li>
+            The bot posts a hello message with a
+            <b>▶️ Start daily messages</b> button.
+          </li>
+          <li>
+            An admin of the group taps it. A settings message follows, and the
+            first daily message arrives at the next 6:00 PM Toronto time.
+          </li>
+        </ol>
+        <p>
+          If the hello message has gone, an admin can type
+          <span class="inline-code">/setup</span> in the group instead.
+        </p>
+
+        <h2>How do I add it to a Telegram channel?</h2>
+        <p>
+          In a channel only admins can post, so the bot has to be an admin with
+          permission to post messages. The link below asks for exactly that.
+        </p>
+        <ol>
+          <li>
+            Open
+            <a href="https://t.me/TheDailyHadithBot?startchannel&amp;admin=post_messages"
+              >this link</a
+            >
+            and pick your channel.
+          </li>
+          <li>Confirm that the bot can post messages.</li>
+          <li>
+            Tap <b>▶️ Start daily messages</b> in the hello message it posts.
+          </li>
+        </ol>
+        <p>
+          Every subscriber sees the settings message in a channel, so it has a
+          <b>🗑 Delete this message</b> button for when you've finished with it.
+        </p>
+
+        <h2>How do I change how many hadiths and names it sends?</h2>
+        <p>
+          With the buttons under the settings message. The current choice has a
+          ✓ next to it. To bring the settings message back later, type
+          <span class="inline-code">/setup</span>.
+        </p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Setting</th><th>What you can choose</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Hadiths a day</td>
+                <td>1 to 3. It starts at 1, and we recommend keeping it there, since a short reading is easier to keep up with every day.</td>
+              </tr>
+              <tr>
+                <td>Names of Allah a day</td>
+                <td>1 to 3. It starts at 1.</td>
+              </tr>
+              <tr>
+                <td>Verse of the Quran</td>
+                <td><b>Verse on</b> or <b>Verse off</b>. It starts on.</td>
+              </tr>
+              <tr>
+                <td>Hadiths graded weak (da'if)</td>
+                <td><b>Include weak hadiths</b> (each one is marked with ⚠️) or <b>Leave out weak hadiths</b>. It starts with them included.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Changing a setting never moves your place in the books.
+        </p>
+
+        <h2>Can I start from a particular book or chapter?</h2>
+        <p>
+          Yes. An admin types <span class="inline-code">/startfrom</span>
+          followed by the book number and the chapter number. For example,
+          <span class="inline-code">/startfrom 1 3</span> starts from book 1,
+          chapter 3. Add a third number to start from a particular hadith in
+          that chapter: <span class="inline-code">/startfrom 1 3 25</span>.
+          Every book and chapter number is on the
+          <a href="books.html">books &amp; chapters page</a>, which lists all 19
+          collections the bot posts from.
+        </p>
+
+        <h2>When do the messages arrive?</h2>
+        <p>
+          Every day at 6:00 PM Toronto time (America/Toronto), the same time as
+          on Discord. There's no setting for a different time. 6:00 PM Toronto
+          is early morning in much of Asia and late at night in Australia.
+        </p>
+
+        <h2>Who can change the settings?</h2>
+        <p>
+          Only admins of the group or channel. If anyone else taps a settings
+          button or types an admin command, the bot replies that only admins
+          can change it. Anyone in a group can ask for a random hadith with
+          <span class="inline-code">/hadith</span> or a random name of Allah
+          with <span class="inline-code">/name</span>.
+        </p>
+
+        <h2>Every command</h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th>Command</th><th>What it does</th><th>Who can use it</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="inline-code">/setup</span></td>
+                <td>Starts daily messages, or shows the settings message again</td>
+                <td>Admins</td>
+              </tr>
+              <tr>
+                <td><span class="inline-code">/stop</span></td>
+                <td>Stops daily messages</td>
+                <td>Admins</td>
+              </tr>
+              <tr>
+                <td><span class="inline-code">/startfrom 1 3</span></td>
+                <td>Starts from book 1, chapter 3 (add a third number for a particular hadith)</td>
+                <td>Admins</td>
+              </tr>
+              <tr>
+                <td><span class="inline-code">/hadith</span></td>
+                <td>Posts a random hadith</td>
+                <td>Everyone</td>
+              </tr>
+              <tr>
+                <td><span class="inline-code">/name</span></td>
+                <td>Posts a random name of Allah</td>
+                <td>Everyone</td>
+              </tr>
+              <tr>
+                <td><span class="inline-code">/help</span></td>
+                <td>Says what the bot does and lists these commands</td>
+                <td>Everyone</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>How do I stop it?</h2>
+        <p>
+          Type <span class="inline-code">/stop</span>, or tap
+          <b>⏹ Stop daily messages</b> under the settings message. The bot
+          keeps your place, so if you turn it back on with
+          <span class="inline-code">/setup</span>, it carries on from the hadith
+          it stopped at. Removing the bot from the group or channel stops it
+          too, and adding it back carries on from the same place.
+        </p>
+
+        <h2>What if I find a mistake in a hadith?</h2>
+        <p>
+          Tap <b>🚩 Report a mistake</b> under it. That opens a private chat
+          with the bot, which asks what looks wrong. Type it and send it, or
+          type <span class="inline-code">/skip</span> to report it without a
+          note. If there's a reply, it comes to that same chat.
+        </p>
+
+        <h2>Is it the same as the Discord bot?</h2>
+        <p>
+          It posts the same verse, names and hadiths at the same time, from the
+          same 19 collections. The daily game, where a server matches names of
+          Allah to their meanings, is on Discord only. If your community is on
+          Discord, follow the
+          <a href="send-daily-hadith-discord.html">Discord setup guide</a>
+          instead. What the bot stores about a Telegram group or channel is in
+          section 7 of the <a href="privacy.html">privacy policy</a>.
+        </p>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap foot">
+        <div>
+          <span class="arabic" style="color: var(--brand)">﷽</span>
+          &nbsp; HadithBot, built with care.
+        </div>
+        <div class="foot-links">
+          <a href="index.html">Home</a>
+          <a href="send-daily-hadith-discord.html">Setup guide</a>
+          <a href="books.html">Books &amp; chapters</a>
+          <a href="99-names-of-allah.html">99 names</a>
+          <a href="privacy.html">Privacy</a>
+          <a href="terms.html">Terms</a>
+          <a
+            href="https://github.com/SaiyedRushan/HadithBot"
+            target="_blank"
+            rel="noopener"
+            >GitHub</a
+          >
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      // Theme toggle: flip data-theme, persist, swap icon
+      (function () {
+        var toggle = document.getElementById("themeToggle");
+        var icon = toggle.querySelector(".icon");
+        function setIcon() {
+          var dark =
+            document.documentElement.getAttribute("data-theme") === "dark";
+          icon.textContent = dark ? "☀️" : "🌙";
+        }
+        setIcon();
+        toggle.addEventListener("click", function () {
+          var dark =
+            document.documentElement.getAttribute("data-theme") === "dark";
+          var next = dark ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          try {
+            localStorage.setItem("hb-theme", next);
+          } catch (e) {}
+          setIcon();
+          // spin the icon a full turn, then drop the class so it can spin again
+          toggle.classList.add("spin");
+          setTimeout(function () {
+            toggle.classList.remove("spin");
+          }, 520);
+        });
+      })();
+
+      // Sticky header gains a shadow once the page has scrolled
+      (function () {
+        var header = document.querySelector("header");
+        var ticking = false;
+        function update() {
+          header.classList.toggle("scrolled", window.scrollY > 8);
+          ticking = false;
+        }
+        addEventListener(
+          "scroll",
+          function () {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(update);
+          },
+          { passive: true }
+        );
+        update();
+      })();
+    </script>
+  </body>
+</html>

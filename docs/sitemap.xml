@@ -8,7 +8,7 @@
   </url>
   <url>
     <loc>https://hadithbot.app/99-names-of-allah</loc>
-    <lastmod>2026-10-22</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -21,6 +21,12 @@
   <url>
     <loc>https://hadithbot.app/send-daily-hadith-discord</loc>
     <lastmod>2026-12-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://hadithbot.app/daily-hadith-telegram</loc>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
